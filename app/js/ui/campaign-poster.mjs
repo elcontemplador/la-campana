@@ -5,7 +5,7 @@ const height = 1125;
 const paper = '#fbf5e8';
 const ink = '#182831';
 const sans = 'Arial, sans-serif';
-const serif = 'Georgia, serif';
+const display = 'Archivo, Arial, sans-serif';
 const posters = new WeakMap();
 
 function linesFor(context, text, maxWidth) {
@@ -56,6 +56,7 @@ function label(ctx, text, x, y, color = ink) {
 }
 
 async function renderPoster(edition, trial) {
+  await document.fonts?.load('900 48px Archivo').catch(()=>{});
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -67,10 +68,10 @@ async function renderPoster(edition, trial) {
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, width, height);
   ctx.fillStyle = ink;
-  ctx.font = `bold 48px ${serif}`;
-  ctx.fillText('La campaña', 48, 33);
+  ctx.font = `900 54px ${display}`;
+  ctx.fillText('LA CAMPAÑA', 48, 33);
   ctx.textAlign = 'right';
-  label(ctx, 'ESPAÑA EN JUEGO', 850, 54);
+  label(ctx, 'UN JUEGO DE estrategIA', 850, 54);
   ctx.textAlign = 'left';
   rule(ctx, 104);
 
@@ -81,16 +82,25 @@ async function renderPoster(edition, trial) {
   ctx.rect(0, 124, width, 328);
   ctx.clip();
   ctx.strokeStyle = partyInk;
-  ctx.globalAlpha = .15;
+  ctx.globalAlpha = .13;
+  ctx.fillStyle = partyInk;
+  for(let i=0;i<36;i++){
+    const angle=Math.PI*i/18;
+    ctx.beginPath();
+    ctx.moveTo(723,288);
+    for(const a of [angle,angle+.072])ctx.lineTo(723+550*Math.cos(a),288+550*Math.sin(a));
+    ctx.closePath();ctx.fill();
+  }
+  ctx.globalAlpha=.16;
   ctx.lineWidth = 2;
-  for (let radius = 115; radius <= 315; radius += 24) {
+  for (let radius = 135; radius <= 151; radius += 8) {
     ctx.beginPath();
     ctx.arc(738, 329, radius, 0, Math.PI * 2);
     ctx.stroke();
   }
   ctx.restore();
   label(ctx, edition.partyName.toLocaleUpperCase('es'), 50, 160, partyInk);
-  textBlock(ctx, edition.name, 49, 211, 505, 215, 76, serif, 'bold');
+  textBlock(ctx, edition.name, 49, 211, 505, 215, 76, display, 'bold');
   const drawing = portrait(edition.portraitId, 'candidate', edition.type === 'government' ? 'delighted' : 'determined', color, edition.mark)
     .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="520" ');
   const face = new Image();
@@ -100,18 +110,18 @@ async function renderPoster(edition, trial) {
 
   label(ctx, 'RESULTADO ELECTORAL', 52, 489);
   ctx.fillStyle = ink;
-  ctx.font = `bold 150px ${serif}`;
+  ctx.font = `900 139px ${display}`;
   ctx.fillText(String(edition.seats), 44, 525);
   ctx.font = `28px ${sans}`;
   ctx.fillText(`${edition.seats === 1 ? 'escaño' : 'escaños'} de ${edition.totalSeats}`, 54, 698);
   ctx.fillStyle = color;
   ctx.fillRect(352, 533, 8, 178);
   ctx.fillStyle = ink;
-  textBlock(ctx, edition.result, 385, 537, 463, 166, 58, serif, 'bold');
+  textBlock(ctx, edition.result, 385, 537, 463, 166, 58, display, 'bold');
   rule(ctx, 755);
   const memoryLabel = edition.memory ? 'EN CAMPAÑA  /  TURNO ' + edition.memory.turn : 'EN EL CONGRESO';
   label(ctx, memoryLabel, 52, 784);
-  textBlock(ctx, edition.memoryText || edition.result, 50, 823, 800, 106, 40, serif);
+  textBlock(ctx, edition.memoryText || edition.result, 50, 823, 800, 106, 38, sans);
   rule(ctx, 948, '#938c7e');
   label(ctx, 'TUS PRIORIDADES DE CAMPAÑA', 52, 971);
   const priorities = edition.priorities.map(p => p.status ? p.name + ' (' + p.status.toLocaleLowerCase('es') + ')' : p.name);
@@ -120,7 +130,7 @@ async function renderPoster(edition, trial) {
   ctx.fillRect(0, 1080, width, 45);
   ctx.fillStyle = paper;
   ctx.font = `bold 18px ${sans}`;
-  ctx.fillText(trial ? 'OTRA INVESTIDURA   /   PARTIDA FICTICIA' : 'ELECCIONES GENERALES   /   PARTIDA FICTICIA', 52, 1093);
+  ctx.fillText(trial === 'route' ? 'OTRA RUTA   /   PARTIDA FICTICIA' : trial ? 'OTRA INVESTIDURA   /   PARTIDA FICTICIA' : 'ELECCIONES GENERALES   /   PARTIDA FICTICIA', 52, 1093);
   return canvas.toDataURL('image/png');
 }
 
@@ -138,7 +148,7 @@ export async function mountCampaignPoster(figure, edition, trial) {
     img.src = src;
     img.hidden = false;
     link.href = src;
-    link.download = trial ? 'la-campana-otra-investidura.png' : 'la-campana-mi-cartel.png';
+    link.download = trial === 'route' ? 'la-campana-otra-ruta.png' : trial ? 'la-campana-otra-investidura.png' : 'la-campana-mi-cartel.png';
     link.hidden = false;
     status.hidden = true;
   } catch {

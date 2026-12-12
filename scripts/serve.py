@@ -6,7 +6,15 @@ from urllib.parse import unquote, urlsplit
 
 APP = (Path(__file__).resolve().parents[1] / "app").resolve()
 
+class LocalServer(ThreadingHTTPServer):
+    # A cold start requests many modules together, especially on Windows.
+    request_queue_size = 128
+
+
 class Handler(SimpleHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'
+    timeout = 15
+
     # Windows can register .mjs as text/plain; browsers require a JavaScript MIME.
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map,
                       ".mjs": "text/javascript; charset=utf-8",
@@ -40,7 +48,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    server = LocalServer(("127.0.0.1", args.port), Handler)
     print(f"La campaña: http://127.0.0.1:{args.port}/", flush=True)
     try:
         server.serve_forever()

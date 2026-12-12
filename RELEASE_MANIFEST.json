@@ -21,7 +21,12 @@
     "economic-dilemma-mechanics.test.mjs",
     "economic-dilemma-text.test.mjs",
     "pact-decision.test.mjs",
-    "usability.test.mjs"
+    "usability.test.mjs",
+    "duelos.test.mjs",
+    "edicion-diciembre.test.mjs",
+    "jugabilidad.test.mjs",
+    "pulso-territorial.test.mjs",
+    "video-web.test.mjs"
   ],
   "sourceStable": true,
   "publication": "not-performed",
@@ -38,8 +43,8 @@
       "origin": "release-generated"
     },
     "README.md": {
-      "sha256": "ea955711b179b0e98ee690d77753d4b4cf0ca5096bf4b1aea6a1bfafe25dbd69",
-      "bytes": 5757,
+      "sha256": "aa2d8f56180252fd41cf8c76bd3cf1fd609c26af27fd02fb0f8e01d60b71a688",
+      "bytes": 2621,
       "origin": "release-generated"
     },
     "app/.nojekyll": {
@@ -47,14 +52,44 @@
       "bytes": 0,
       "origin": "release-generated"
     },
+    "app/assets/fonts/Archivo-OFL.txt": {
+      "sha256": "108b4e57c9c796d3d38d0428ca7ee39de47ad93187302718d9b2d8864b9b716b",
+      "bytes": 4388,
+      "origin": "canonical-source"
+    },
+    "app/assets/fonts/Archivo-variable.ttf": {
+      "sha256": "0e094a7d3c7c4c25cf1310c4b30014f1dae9332220b1c2c88f4fa996f0b05053",
+      "bytes": 658596,
+      "origin": "canonical-source"
+    },
+    "app/assets/fonts/PublicSans-OFL.txt": {
+      "sha256": "157a9e77f7580246e97c769490e2e977ae94399f9d30f4556015c41fe8c28bac",
+      "bytes": 4390,
+      "origin": "canonical-source"
+    },
+    "app/assets/fonts/PublicSans-variable.ttf": {
+      "sha256": "d75a7dc1a27eb9e336d5b33f55489d2ecb5621bf694d5c43b2415bce2ca830a8",
+      "bytes": 103316,
+      "origin": "canonical-source"
+    },
+    "app/assets/hemiciclo.svg": {
+      "sha256": "22eb304da22c14e9b14c7261615d4542d6be6a5171f69d4bbf6cdeb015c89a02",
+      "bytes": 29598,
+      "origin": "canonical-source"
+    },
+    "app/assets/la-campana.jpg": {
+      "sha256": "bc5cff11a76c51a37cf9d8b3e5cbbfcf57ecc9e577554654a4955cb47ad2c276",
+      "bytes": 270644,
+      "origin": "canonical-source"
+    },
     "app/assets/spain-map.svg": {
       "sha256": "eee7cf04d5d9f81e7b9d8ae2fcca6765a34c88d18b2b138206acab240baf85b0",
       "bytes": 583007,
       "origin": "canonical-source"
     },
     "app/credits.html": {
-      "sha256": "946dbbf65b4531b2181b0107ddaf26348c9231f20552d56794f347e9baf1718e",
-      "bytes": 7516,
+      "sha256": "3099b4c3e08453d6afe12ec3e69ceb73f63973503963287e4b0973c188db3bb2",
+      "bytes": 8142,
       "origin": "canonical-source"
     },
     "app/data/events.json": {
@@ -118,8 +153,8 @@
       "origin": "canonical-source"
     },
     "app/index.html": {
-      "sha256": "0fdc5ffb60d673f9a3c40e97d8f76cfc1d90db24a6de33dde3a5973a2b41ec28",
-      "bytes": 2031,
+      "sha256": "67f6d00c524eabfada0fb2f4230506f687cefd1e7d881f7d420ddd680af9aaef",
+      "bytes": 3160,
       "origin": "canonical-source"
     },
     "app/js/ai/rivals.mjs": {
@@ -613,13 +648,13 @@
       "origin": "canonical-source"
     },
     "app/js/storage/history.mjs": {
-      "sha256": "8c39bd3a313c91e186a84ea2aeade655f346b8f16e730873114a7f1347c2de12",
-      "bytes": 5550,
+      "sha256": "450475dc560592dbd2ad601b98887ca11827e89236d033b92c52b67d956f1247",
+      "bytes": 5546,
       "origin": "canonical-source"
     },
     "app/js/storage/save.mjs": {
-      "sha256": "3aad5afe522783918f626c6f17ba72ef41eb4ab3aa8c89abe56bbbea8fad15ac",
-      "bytes": 5456,
+      "sha256": "19588941047bdc6c1a251f5f52ea6f3d7bdb9a7011749e26f0bbe472d2c8ab0a",
+      "bytes": 6202,
       "origin": "canonical-source"
     },
     "app/js/ui/ballot-choices.mjs": {
@@ -638,8 +673,8 @@
       "origin": "canonical-source"
     },
     "app/js/ui/campaign-poster.mjs": {
-      "sha256": "6ffb1aa39651a6a81d623eb04a1643d3ca95cd83d4b74ce3933e4789f6bcb5e2",
-      "bytes": 5367,
+      "sha256": "3a646f85ae38d3a109aee28b4c355c7065c9f3cb59b6a0cbb6c2bac6f78119c1",
+      "bytes": 6000,
       "origin": "canonical-source"
     },
     "app/js/ui/campaign-recap.mjs": {
@@ -662,6 +697,16 @@
       "bytes": 3321,
       "origin": "canonical-source"
     },
+    "app/js/ui/contactos.mjs": {
+      "sha256": "7302abd26a8b63f6f71f22b529c097028534ffb59d24ee80c50981403d33820e",
+      "bytes": 1902,
+      "origin": "canonical-source"
+    },
+    "app/js/ui/coste-manana.mjs": {
+      "sha256": "b141f5d4b84b760c8b7b1c1ad6077af38e03fd95b84c7d8b53afb07e02874269",
+      "bytes": 3205,
+      "origin": "canonical-source"
+    },
     "app/js/ui/debate-bet.mjs": {
       "sha256": "ab3641573a04ef6da79dcadcf01bebf85747038029b2482f254ee9317739748b",
       "bytes": 7677,
@@ -673,8 +718,13 @@
       "origin": "canonical-source"
     },
     "app/js/ui/debate.mjs": {
-      "sha256": "6e364d6a883cfa1b4f700cbadf3e81214c1d76876918d5bbc21cf5f3ddb8e978",
-      "bytes": 13720,
+      "sha256": "67502b6e1004a9cc59f0e35723453ae9364f1507507147e760c34871d71a86b8",
+      "bytes": 13775,
+      "origin": "canonical-source"
+    },
+    "app/js/ui/duelos.mjs": {
+      "sha256": "0250015ef049475a43cfc318e658edbec495322b436da5c5802b57f10e402946",
+      "bytes": 9385,
       "origin": "canonical-source"
     },
     "app/js/ui/economic-dilemma.mjs": {
@@ -718,8 +768,8 @@
       "origin": "canonical-source"
     },
     "app/js/ui/guide-view.mjs": {
-      "sha256": "ff7484a7aa5475defd59e26bc07cf0d56fcb5cedf3acc229f7703dca0023a87b",
-      "bytes": 10403,
+      "sha256": "f5351474140d19478c26a6102c595a8ae304049305edf70ee65db8e66f27b0e9",
+      "bytes": 12762,
       "origin": "canonical-source"
     },
     "app/js/ui/guide.mjs": {
@@ -733,8 +783,13 @@
       "origin": "canonical-source"
     },
     "app/js/ui/launch-story.mjs": {
-      "sha256": "6999a862cf553212a54e957c0cf2c772ac8d31a218cabdbbc1f2c0078cfcd6f1",
-      "bytes": 3121,
+      "sha256": "72dffdf43b9f3023d56d20bd3ed86cbc8febe284dba67c7466e122bc32c9dd02",
+      "bytes": 3119,
+      "origin": "canonical-source"
+    },
+    "app/js/ui/llamadas.mjs": {
+      "sha256": "dcb7116bed3018397fb1615407f019c06806f17b793c117595d23388dc4066a0",
+      "bytes": 5506,
       "origin": "canonical-source"
     },
     "app/js/ui/local-reception.mjs": {
@@ -743,8 +798,13 @@
       "origin": "canonical-source"
     },
     "app/js/ui/main.mjs": {
-      "sha256": "6dd6b1d292093d704f8eb78ffe8a94e7cf9c8631c4856c92bb81bf143c0105cf",
-      "bytes": 201151,
+      "sha256": "7924b9e79cb081156f38b4b778388785fcbd936962350d49a5a5af58286f4c48",
+      "bytes": 237776,
+      "origin": "canonical-source"
+    },
+    "app/js/ui/mayorias.mjs": {
+      "sha256": "f113bdb52e71b8261271d59dfff311ab7c1c9abc0756501a8d671b31008ff32a",
+      "bytes": 1734,
       "origin": "canonical-source"
     },
     "app/js/ui/meeting-agenda.mjs": {
@@ -755,6 +815,11 @@
     "app/js/ui/memory.mjs": {
       "sha256": "faed1904014ea3a192b252f5153e25225e2e4669a1748d98c73732e15ac22fc3",
       "bytes": 11991,
+      "origin": "canonical-source"
+    },
+    "app/js/ui/mesa-del-dia.mjs": {
+      "sha256": "9149e6e04ac42022fc4b934a58963ebf55ff30b2a39595a896fe3420c45b9a5b",
+      "bytes": 6160,
       "origin": "canonical-source"
     },
     "app/js/ui/neighbour-questions.mjs": {
@@ -777,9 +842,14 @@
       "bytes": 4378,
       "origin": "canonical-source"
     },
+    "app/js/ui/otra-ruta.mjs": {
+      "sha256": "654235542d38dd349fbd9a601af9b8ea0bb094769dccfeab42fa824074bfc4bc",
+      "bytes": 1764,
+      "origin": "canonical-source"
+    },
     "app/js/ui/pact-decision.mjs": {
-      "sha256": "263a850191afae45e19f2bfcc1e5d48c72dbf248467196fbdc38bb58bfa8fb96",
-      "bytes": 10608,
+      "sha256": "942d22f616ff3135d8bc4b9c1d61e372af3a0f403db463b9c11f37aa501d707f",
+      "bytes": 15011,
       "origin": "canonical-source"
     },
     "app/js/ui/pact-rematch.mjs": {
@@ -802,9 +872,14 @@
       "bytes": 9608,
       "origin": "canonical-source"
     },
+    "app/js/ui/planes-del-dia.mjs": {
+      "sha256": "c043695662bcba3c1c026d69f7e7e187c6c62ad59fb170aaf7fe200674b50e48",
+      "bytes": 5610,
+      "origin": "canonical-source"
+    },
     "app/js/ui/play.mjs": {
-      "sha256": "f7a3433fde4176c2b9b776ffdbc626a865549e1150eb67c5d7c2228d88f1f881",
-      "bytes": 26651,
+      "sha256": "aac3556b4d88e370bae420b9c28c90fc904d0068e8d21354382ce1a15f3afad8",
+      "bytes": 26992,
       "origin": "canonical-source"
     },
     "app/js/ui/political-contradiction.mjs": {
@@ -842,6 +917,11 @@
       "bytes": 7082,
       "origin": "canonical-source"
     },
+    "app/js/ui/propuestas.mjs": {
+      "sha256": "633f2404c420348efcc5f5c4714c3bc1410e5ce4697e30b62b79b89a122fff06",
+      "bytes": 3218,
+      "origin": "canonical-source"
+    },
     "app/js/ui/province-contest.mjs": {
       "sha256": "1f2a4ef78845ca1308feb5311a6f8e9fd389037b567365f2901c379c44301e84",
       "bytes": 3375,
@@ -850,6 +930,31 @@
     "app/js/ui/public-encounters.mjs": {
       "sha256": "87bf2d0d7b9857b03e335117bae3200b2ed86a6d01f44d1c048422b81ab48e9e",
       "bytes": 8155,
+      "origin": "canonical-source"
+    },
+    "app/js/ui/pulso-territorial.mjs": {
+      "sha256": "cf0ce1c9a24e46280c5ef81b8b7fc59b14d3b13169d94150d4f8e1f1e2bda0ef",
+      "bytes": 7000,
+      "origin": "canonical-source"
+    },
+    "app/js/ui/regateo.mjs": {
+      "sha256": "8008ec9ab3f0db8459625b55c2eacae5db6807f61a7075808457baa445751372",
+      "bytes": 5693,
+      "origin": "canonical-source"
+    },
+    "app/js/ui/reto-132.mjs": {
+      "sha256": "168310e84bd62a630f250c4dbfa3e621870849a86e80e2532ef90d044dd7a5f3",
+      "bytes": 7534,
+      "origin": "canonical-source"
+    },
+    "app/js/ui/reto.mjs": {
+      "sha256": "79538064994b3dc6f53a8e61851a38a076c6f177afd0df423d1f877075fcdea4",
+      "bytes": 1108,
+      "origin": "canonical-source"
+    },
+    "app/js/ui/ritmo.mjs": {
+      "sha256": "b926fc6daf876b0f4766bc32d95f5bfa6297d934ca4d31888af535a2037d0712",
+      "bytes": 6752,
       "origin": "canonical-source"
     },
     "app/js/ui/rival-contest.mjs": {
@@ -865,6 +970,16 @@
     "app/js/ui/setup.mjs": {
       "sha256": "24da43cc8e1e91029f73a6e0bbd1185bd90b9e2a36a390bd9faf8313ced3e6ec",
       "bytes": 1919,
+      "origin": "canonical-source"
+    },
+    "app/js/ui/sin-reunion.mjs": {
+      "sha256": "f8b8a599034610c355481c16966c6377658edcde80e6017e90e8d3cb1eab20a8",
+      "bytes": 3119,
+      "origin": "canonical-source"
+    },
+    "app/js/ui/sonido.mjs": {
+      "sha256": "c39616cc4df1fcff3feebf1a7a5d5576847dbc9f6268fedffac507a370f5bc27",
+      "bytes": 1987,
       "origin": "canonical-source"
     },
     "app/js/ui/stories.mjs": {
@@ -907,6 +1022,11 @@
       "bytes": 6744,
       "origin": "canonical-source"
     },
+    "app/js/ui/videotutorial.mjs": {
+      "sha256": "a98322030f60ed6f52805592fc345ec89514c1c92eee36325a2508a4c5d2323b",
+      "bytes": 2289,
+      "origin": "canonical-source"
+    },
     "app/js/ui/visuals.mjs": {
       "sha256": "36976e50b519348338fbd64f35166a58ea436e0082c0ac5cfc5a3ceeb968b9b2",
       "bytes": 14869,
@@ -920,6 +1040,11 @@
     "app/styles/campaign-edition.css": {
       "sha256": "de31294112778e823a6b7430e766a104ae7dc4aa76de589cfc2b29283ff99078",
       "bytes": 3204,
+      "origin": "canonical-source"
+    },
+    "app/styles/diciembre.css": {
+      "sha256": "80b1e6bd396feaea6791afa0dc5b794e6cfa89d9840ba783479c742f5e359f5b",
+      "bytes": 60892,
       "origin": "canonical-source"
     },
     "app/styles/election-night.css": {
@@ -950,6 +1075,26 @@
     "app/styles/turn-result.css": {
       "sha256": "b1f8d745441c912ae8414070ca27825cafff299536f5b9e7fa90f1a827d23e5e",
       "bytes": 1540,
+      "origin": "canonical-source"
+    },
+    "app/tutorial/Como-jugar-a-La-campana.mp4": {
+      "sha256": "7e12dcc2395006c5437a22ff216d83b8ef647e1b0b350137f1c7bcf921558d8b",
+      "bytes": 38988110,
+      "origin": "canonical-source"
+    },
+    "app/tutorial/Portada.jpg": {
+      "sha256": "bfd9f02f1a32be0abf64ebd396f7c2bea589742e577c8de7ec507f4a8a534ba8",
+      "bytes": 157737,
+      "origin": "canonical-source"
+    },
+    "app/tutorial/Subtitulos-es.vtt": {
+      "sha256": "33b30eb52dce264ebe157119f5821142e80a4eb3aa7f3d3a95972504ac67e14c",
+      "bytes": 4324,
+      "origin": "canonical-source"
+    },
+    "app/tutorial/index.html": {
+      "sha256": "8e9cd52071863cc67d14d758b6dd7222d0b1728a3b37c737c0fe9533bbceddf0",
+      "bytes": 20252,
       "origin": "canonical-source"
     },
     "data/electoral_fixtures.json": {
@@ -1098,13 +1243,13 @@
       "origin": "release-generated"
     },
     "scripts/serve.py": {
-      "sha256": "0a4d27c5ded3c6f39b859530a0d7c72b945fd1b69192830805a4b17c7ee093ee",
-      "bytes": 1946,
+      "sha256": "25877380e23c713127854b060fd1678511d295b78135e7793ba026ce198d48e6",
+      "bytes": 2191,
       "origin": "canonical-source"
     },
     "scripts/verify_release.py": {
-      "sha256": "3721b2cb8045ee22317ec2927e76325ebef600ab8d23a359133a56a0ef584fbd",
-      "bytes": 4000,
+      "sha256": "419312e9e9f9eaa484bbd56fe986fbb23461b689d3ddbcd7908cd3771db63ec6",
+      "bytes": 4014,
       "origin": "release-generated"
     },
     "tests/campaign-edition.test.mjs": {
@@ -1132,6 +1277,11 @@
       "bytes": 1033,
       "origin": "canonical-source"
     },
+    "tests/duelos.test.mjs": {
+      "sha256": "9bc8234a4ce326ba173037cf59900fd283e26efd8163b832f7e728ce8c80363a",
+      "bytes": 9242,
+      "origin": "canonical-source"
+    },
     "tests/economic-dilemma-mechanics.test.mjs": {
       "sha256": "67ca117f4505cbcdbfe274ba84a831b2c5c4eead21f118cbd1e7fe33ec9fb70b",
       "bytes": 7022,
@@ -1140,6 +1290,11 @@
     "tests/economic-dilemma-text.test.mjs": {
       "sha256": "9f2c7031a157355f2f2b6a155a40ca7c5204e9077ea32e9e5e6e555d516460ff",
       "bytes": 12585,
+      "origin": "canonical-source"
+    },
+    "tests/edicion-diciembre.test.mjs": {
+      "sha256": "d6ef07c17bf72f1e96e68499b894dad51e4359e074c1ea26cae1f0e651eddcd0",
+      "bytes": 9815,
       "origin": "canonical-source"
     },
     "tests/election-night.test.mjs": {
@@ -1167,6 +1322,11 @@
       "bytes": 2180,
       "origin": "canonical-source"
     },
+    "tests/jugabilidad.test.mjs": {
+      "sha256": "4bf38581f58c52c4a379dfd022341a52bbc78a5e767eeaef0381c4bbd62c3a5f",
+      "bytes": 9878,
+      "origin": "canonical-source"
+    },
     "tests/media-repetition-v084.test.mjs": {
       "sha256": "0daf6e0d8e11c5115d09c4d563233b366b0cf1b22cfa4b5c99cb0e9c286ef5f8",
       "bytes": 2498,
@@ -1190,6 +1350,11 @@
     "tests/prepared-news-v085.test.mjs": {
       "sha256": "ec0684f95c05547f4e2458a9578a54eb44b2a3952d8e4ceeedc24a6b20980f0a",
       "bytes": 11328,
+      "origin": "canonical-source"
+    },
+    "tests/pulso-territorial.test.mjs": {
+      "sha256": "48194780366ecc45f9d4bc45b68e6f27a5d3ec31b68ea5998bb4a50f5a96629d",
+      "bytes": 8471,
       "origin": "canonical-source"
     },
     "tests/setup.test.mjs": {
@@ -1220,6 +1385,11 @@
     "tests/usability.test.mjs": {
       "sha256": "0480650ea5caf6c2b95c05e3f97e8a1207d8b7ec70deb265be7b9ef4deb25f18",
       "bytes": 6795,
+      "origin": "canonical-source"
+    },
+    "tests/video-web.test.mjs": {
+      "sha256": "b8596c45ca1be0a06e5321cc5f6b281b2948caae9c49ad08616722a6168d5ec7",
+      "bytes": 1505,
       "origin": "canonical-source"
     }
   }

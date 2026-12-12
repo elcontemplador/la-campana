@@ -1,105 +1,37 @@
-# La campaña · España en juego
+# La campaña · El juego electoral de estrategIA
 
-[**Jugar a La campaña**](https://elcontemplador.github.io/la-campana/)
+[**Jugar en el navegador**](https://elcontemplador.github.io/la-campana/) · [**Ver el videotutorial**](https://elcontemplador.github.io/la-campana/tutorial/)
 
-**Reglas 0.8.5 · edición Noche electoral · demo para probar con personas.** Crea tu candidatura,
-disputa provincias durante diez turnos y convierte tus escaños en una investidura.
-Partidos y personajes ficticios; 52 circunscripciones y 350 escaños.
+Diez turnos para ganar escaños. Una noche para pactar el Gobierno. Partidos, personajes y campañas son ficticios.
 
-Para tu primera partida, elige **Partida personalizada → Campaña abierta →
-Iniciación**. Elige tu partido, candidato y equipo; la guía se puede saltar.
-**Visitar, Medios, Recaudar y Descansar** preparan una jugada; **Jugar** la ejecuta
-junto con las tareas del equipo. Las noticias y el debate tienen decisiones propias.
+## Tu primera partida
 
-Al volver al juego, la portada muestra tu turno y la decisión pendiente. Puedes consultar provincias mientras preparas otra jugada, revisar las tareas del equipo y pulsar **Jugar el turno** cuando estés listo. El parte recoge tu acción y la respuesta rival. En la investidura de otro partido eliges tu voto y después lo confirmas.
+Pulsa **Crear mi candidatura**, elige un partido y selecciona **Jugar con este equipo**. Al responder la noticia, tu decisión se aplica al momento. En el mapa puedes cambiar de plan hasta pulsar **Jugar el turno**.
 
-## Noche electoral
+¿Prefieres verlo antes? Pulsa **Ver cómo se juega** en la portada o en **Cómo jugar**. El vídeo dura 3 minutos y 8 segundos. **Solo el primer turno** hace una pausa a los 82 segundos. Hay siete capítulos, subtítulos, transcripción y control de velocidad. **Volver al juego** te devuelve al punto donde estabas.
 
-En las noticias, cada respuesta muestra lo que harás y cuánto cuesta. Al acabar la campaña, el escrutinio vuelve a una provincia de tu recorrido, sigue la disputa por el último escaño y contrasta el sondeo con los votos. Puedes avanzar a tu ritmo o ir directamente al Congreso.
+## Edición de diciembre
 
-Desde el final puedes guardar tu cartel como imagen y **Probar otro pacto**. Vuelves a la primera propuesta con los escaños, la caja y las relaciones que tenías esa noche. Tu primer final queda guardado en el navegador.
+A partir del segundo turno puedes comparar planes cuando el equipo tenga dos alternativas. Tras el recuento, prueba **Negociar punto a punto** para ver quién cambia de voto. Al terminar puedes comprobar qué apoyos tendrías sin una reunión, volver a un turno anterior o guardar tu cartel.
 
-## Ayuda en dos niveles
+El reto **132 escaños. ¿Te bastan?** te lleva directamente a la investidura y deja tu campaña a salvo.
 
-**Básico** explica las cuatro jugadas, caja y energía. **Avanzado** detalla las
-siete tareas del equipo, preparación, cohesión, reputación, sondeos y pactos.
-Ambos están en Cómo jugar y en la guía durante la partida. Pulsa el nombre
-de un recurso para ver su explicación. Cambiar de nivel no ejecuta decisiones.
+Se mantiene el guardado en el navegador y las reglas 0.8.5. Para llevarte la partida a otro dispositivo, usa **Guardar** y luego **Importar partida**. Se juega sin cuenta y sin analítica añadida al juego.
 
-Responde a una noticia para aplicar sus efectos; elegir jugada o tareas solo
-prepara la agenda, que ejecutas con Jugar. Reglas y guardados se conservan.
+## Comprobar la entrega
 
-## Probar localmente
-
-Python 3.10 o posterior; sin instalar paquetes:
-
-```sh
-python scripts/serve.py
-```
-
-Abre <http://127.0.0.1:8765/>. No abras el HTML directamente. El servidor expone
-solo `app/` y escucha únicamente en tu equipo. Para otro puerto:
-`python scripts/serve.py --port 8766`.
-
-La partida se guarda en ese navegador. Exporta el JSON desde el juego para
-conservarla. Cambiar del servidor local a GitHub Pages cambia el origen del
-navegador: importa el archivo para continuar; no se transfieren guardados solos.
-Las nueve ediciones reconocidas mantienen sus reglas al continuar o repetir.
-Una **partida nueva** usa la edición actual. No hay cuentas ni analítica remota.
-
-## Publicar este repositorio aislado en GitHub Pages
-
-1. Crea un repositorio nuevo, con rama `main`, y sube **el contenido de esta
-   carpeta**, incluyendo `.github/`. No subas la carpeta de trabajo original.
-2. En **Settings → Pages → Build and deployment**, selecciona **GitHub Actions**.
-3. Ejecuta **Publicar juego en Pages** desde **Actions**, o sube un commit a `main`.
-4. El workflow valida archivos y ejecuta las suites incluidas; publica
-   exclusivamente `app/`. Usa la dirección que devuelve el job de despliegue.
-
-Las rutas son relativas, compatibles con la subcarpeta de un proyecto de Pages.
-No hacen falta un backend, Python en producción, API, claves ni variables secretas.
-El workflow comprueba cada actualización antes del despliegue.
-En un repositorio privado, la disponibilidad de Pages depende del plan de GitHub.
-La publicación y visibilidad del repositorio las decide Fernando.
-
-## Comprobar el paquete
-
-Python 3.10+ y Node.js 24+, sin dependencias externas:
+Con Python 3.10 o posterior y Node.js 24 se pueden ejecutar las pruebas y servir la aplicación en el equipo.
 
 ```sh
 python scripts/verify_release.py
 node --test --test-isolation=none tests/*.test.mjs
+python scripts/serve.py
 ```
 
-El verificador revisa el manifiesto SHA-256, módulos, archivos públicos, enlaces
-locales y coincidencia entre datos canónicos y públicos. Las suites son una
-selección autocontenida: reparto/investidura, campaña, guardado/replay, creación,
-noticias preparadas, debate, previsiones y pérdida de novedad de Medios. No son
-la suite completa del desarrollo. Los escenarios de prueba son sintéticos; no
-se incluyen partidas privadas ni archivos de observación humana.
+Abre <http://127.0.0.1:8765/>. GitHub Actions comprueba el [manifiesto](RELEASE_MANIFEST.json), ejecuta las pruebas incluidas y sirve únicamente `app/` en Pages. El servidor local y la web guardan las partidas por separado.
 
-El [manifiesto](RELEASE_MANIFEST.json) identifica todos los contenidos. El ZIP
-se genera con orden, fecha y permisos fijos; una misma entrada produce el mismo ZIP.
-Para futuras modificaciones revisa el manifiesto y vuelve a construir la entrega
-desde las fuentes; el verificador detectará cambios respecto a esta entrega.
+## Créditos
 
-## Primera prueba humana
+Una iniciativa de Fernando Nieto Lobato para estrategIA. La [ficha de prueba](docs/PRIMERA_PRUEBA.md) es opcional. Consulta los [créditos y fuentes](app/credits.html), la [licencia de Archivo](app/assets/fonts/Archivo-OFL.txt) y la [licencia de Public Sans](app/assets/fonts/PublicSans-OFL.txt). La narración del tutorial utiliza la voz sintética Riko de Gemini.
 
-La [ficha de prueba](docs/PRIMERA_PRUEBA.md) permite anotar lo que entiendes,
-lo que te hace decidir y las ganas de repetir. No hay formulario ni envío automático.
-Nadie ha sido contactado durante la preparación. Las pruebas técnicas no prueban
-que el juego sea divertido: ese es el propósito de esta entrega.
-
-## Créditos y derechos
-
-Concepto impulsado por Fernando Nieto Lobato; título y marca provisionales.
-Los [créditos del juego](app/credits.html) conservan fuentes institucionales,
-inspiración y atribuciones. Cartografía adaptada: © Instituto Geográfico Nacional
-de España, CC BY 4.0; países vecinos de Natural Earth, dominio público.
-
-No se ha elegido ni añadido una licencia de software. Publicar un repositorio
-no concede por sí mismo una licencia general de reutilización del código,
-personajes o textos. La atribución cartográfica tiene sus propias condiciones.
-
-[Documentación oficial del workflow Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
-· [setup-node](https://github.com/actions/setup-node).
+Cartografía adaptada © Instituto Geográfico Nacional de España, CC BY 4.0. Países vecinos de Natural Earth, dominio público. El repositorio no incluye una licencia general de reutilización del código, los personajes o los textos.

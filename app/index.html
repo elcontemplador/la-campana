@@ -4,9 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#f2eee5">
+  <meta name="theme-color" content="#102634">
   <meta name="description" content="Dirige una campaña ficticia, elige tu equipo y juega diez turnos hasta las elecciones y la investidura.">
-  <title>La campaña · España en juego</title>
+  <title>La campaña · El juego electoral de estrategIA</title>
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:site_name" content="estrategIA">
+  <meta property="og:title" content="La campaña · ¿Puedes ganar y quedarte sin gobernar?">
+  <meta property="og:description" content="Diez turnos para ganar escaños. Una noche para pactar el Gobierno. Juega gratis en el navegador, sin registrarte.">
+  <meta property="og:image" content="https://elcontemplador.github.io/la-campana/assets/la-campana.jpg">
+  <meta property="og:image:alt" content="La campaña, el juego electoral de estrategIA. Una multitud ante el Congreso.">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23315b70'/%3E%3Cpath d='M8 24V13l8-5 8 5v11M7 24h18M12 24v-8h8v8' fill='none' stroke='%23fcfaf4' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./styles/game.css">
   <link rel="stylesheet" href="./styles/news-desk.css">
@@ -15,6 +25,7 @@
   <link rel="stylesheet" href="./styles/entry-ux.css">
   <link rel="stylesheet" href="./styles/turn-plan.css">
   <link rel="stylesheet" href="./styles/turn-result.css">
+  <link rel="stylesheet" href="./styles/diciembre.css">
   <script type="module" src="./js/ui/main.mjs"></script>
 </head>
 <body>
@@ -24,6 +35,9 @@
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <input id="import-file" tabindex="-1" class="sr-only" type="file" accept="application/json,.json" aria-label="Importar una partida JSON">
   <dialog id="panel-dialog" aria-labelledby="dialog-title"></dialog>
+  <dialog id="visor-tutorial" aria-label="Videotutorial de La campaña">
+    <form method="dialog"><button type="submit" autofocus aria-label="Cerrar el vídeo y volver al juego">Volver al juego <span aria-hidden="true">×</span></button></form>
+  </dialog>
   <noscript><p class="noscript">Activa JavaScript para jugar. La campaña funciona con archivos locales y no solicita una cuenta.</p></noscript>
 </body>
 </html>

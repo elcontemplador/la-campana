@@ -343,6 +343,11 @@ export function suggestPactOffers(state,originalBundle,{limit=3}={}) {
     selected.push({id:identifier(item),label,colorPartyId,...publicFields});
   };
   add(protectedOffers[0],'Mantener tus prioridades','P1');
+  // A governing majority with identical votes on every offer has no reason
+  // to sacrifice a priority to a party that contributes no votes.
+  if(bundle.config.rulesVersion==='0.8.5'&&selected[0]?.passesFirst&&
+    offers.every(o=>o.yes===selected[0].yes&&o.no===selected[0].no&&o.abstain===selected[0].abstain))
+    return selected;
   add(maximum.find(item=>!seen.has(identifier(item))),'Buscar más apoyos',maximum[0]?.supporters[0]||'P1');
   add(closer.find(item=>!seen.has(identifier(item))),'Acercar a '+(closest?.name||'un aliado'),closest?.id||'P1');
   for(const item of maximum)add(item,'Otra vía de acuerdo',item.supporters[0]||'P1');

@@ -87,7 +87,7 @@ export function debateScene(state, sourceBundle) {
   const previous = stage > 0 ? ctx.entries[stage - 1] : null;
   let moderatorQuestion = `${programme.issue.shortSituation} ${programme.issue.question}`;
   if (stage === 0 && programme.launch?.issue&&programme.launch.topicId===programme.topicId&&programme.launch.issue.id===programme.issue.id)
-    moderatorQuestion = `Abriste con ${programme.launch.subject}. ${programme.issue.objection} ¿Cómo lo harás?`;
+    moderatorQuestion = `Abriste con ${programme.launch.subject}. ${programme.issue.objection}${programme.issue.objection.trim().endsWith('?')?'':' ¿Cómo lo harás?'}`;
   let rivalLine = programme.opponent.reply;
   if (stage === 1) {
     moderatorQuestion = programme.agrees ? 'Proponéis lo mismo. ¿Qué harías primero?'

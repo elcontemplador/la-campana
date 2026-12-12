@@ -36,13 +36,13 @@ function validSummary(s){
    &&(s.agreement===null||s.agreement&&Array.isArray(s.agreement.offer)&&s.agreement.offer.length===4&&s.agreement.offer.every(n=>Number.isInteger(n)&&n>=0&&n<=3)&&s.agreement.offer.reduce((a,n)=>a+n,0)===6);
  }catch{return false;}
 }
-export function loadCampaignSummaries(storage=globalThis.localStorage,key=null){
- try{return (key?[key]:[KEY,V084_KEY,V083_KEY,V082_KEY,V081_KEY,V080_KEY,CONTENT071_KEY,PREVIOUS_KEY,LEGACY_KEY]).flatMap(k=>{const text=storage.getItem(k)||'[]';if(text.length>100000)return [];try{const value=JSON.parse(text);return Array.isArray(value)?value.filter(validSummary).slice(0,6):[];}catch{return [];}}).slice(0,54);}
+export function loadCampaignSummaries(storage,key=null){
+ try{storage??=globalThis.localStorage;return (key?[key]:[KEY,V084_KEY,V083_KEY,V082_KEY,V081_KEY,V080_KEY,CONTENT071_KEY,PREVIOUS_KEY,LEGACY_KEY]).flatMap(k=>{const text=storage.getItem(k)||'[]';if(text.length>100000)return [];try{const value=JSON.parse(text);return Array.isArray(value)?value.filter(validSummary).slice(0,6):[];}catch{return [];}}).slice(0,54);}
  catch{return [];}
 }
-export function recordCampaign(state,storage=globalThis.localStorage){
+export function recordCampaign(state,storage){
  const summary=campaignSummary(state);if(!summary)return {ok:false};
- try{const prefix=storagePrefix(state);if(!prefix)return {ok:false};const key=prefix+'-summaries';const summaries=loadCampaignSummaries(storage,key).filter(s=>s.id!==summary.id);storage.setItem(key,JSON.stringify([summary,...summaries].slice(0,6)));return {ok:true,summary};}catch{return {ok:false};}
+ try{storage??=globalThis.localStorage;const prefix=storagePrefix(state);if(!prefix)return {ok:false};const key=prefix+'-summaries';const summaries=loadCampaignSummaries(storage,key).filter(s=>s.id!==summary.id);storage.setItem(key,JSON.stringify([summary,...summaries].slice(0,6)));return {ok:true,summary};}catch{return {ok:false};}
 }
 export function compareCampaigns(current,previous){
  const a=current?.phase?campaignSummary(current):current,b=previous;
@@ -57,7 +57,7 @@ export function compareCampaigns(current,previous){
   beforeAgreement:b.agreement,afterAgreement:a.agreement,moments:a.moments,
   retry:decisive?{turn:decisive.turn,action:decisive.action==='visit'?'interview':'visit',target:decisive.action==='visit'?'national':/^[0-9]{2}$/.test(decisive.target||'')?decisive.target:a.setup.province}:null};
 }
-export function previousCampaign(state,storage=globalThis.localStorage){
+export function previousCampaign(state,storage){
  const current=campaignSummary(state),summaries=loadCampaignSummaries(storage).filter(s=>s.id!==current?.id);
  return summaries.find(s=>compareCampaigns(current,s).compatible)||summaries[0]||null;
 }

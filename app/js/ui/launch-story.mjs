@@ -9,7 +9,7 @@ const subjects = Object.freeze({
   'sanidad-espera': 'la espera sanitaria',
   'escuela-infantil': 'las plazas infantiles',
   cuidados: 'la ayuda a domicilio',
-  autonomos: 'abrir pequeños negocios',
+  autonomos: 'los pequeños negocios',
   'primer-empleo': 'el primer empleo',
   energia: 'la factura eléctrica',
   financiacion: 'el dinero para los servicios',

@@ -41,9 +41,9 @@ for name, record in listed.items():
             local(p, value)
         for value in re.findall(r"new URL\(\s*[\"']([^\"']+)[\"']\s*,\s*import.meta.url", text): local(p, value)
         # Static assets inside UI template strings are relative to app/index.html.
-        for value in re.findall(r"(?:src|href)=[\"']([^\"']+)[\"']", text): local(ROOT / "app/index.html", value)
+        for value in re.findall(r"(?:src|href|poster)=[\"']([^\"']+)[\"']", text): local(ROOT / "app/index.html", value)
     elif p.suffix == ".html":
-        for value in re.findall(r"(?:src|href)=[\"']([^\"']+)[\"']", text): local(p, value)
+        for value in re.findall(r"(?:src|href|poster)=[\"']([^\"']+)[\"']", text): local(p, value)
     elif p.suffix == ".css":
         for value in re.findall(r"url\(\s*[\"']?([^\s\"')]+)", text): local(p, value)
     elif p.suffix == ".md":

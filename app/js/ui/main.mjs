@@ -1,16 +1,31 @@
+import {videoLink,portada,enableTutorial} from './videotutorial.mjs';
+import {bargaining,bargainView} from './regateo.mjs';
+import {tomorrow,replyCost,replyOutcome} from './coste-manana.mjs';
+import {dailyPlans,samePlan,replyTo} from './planes-del-dia.mjs';
+import {nextDistrict,openingPlan} from './ritmo.mjs';
+import {dailyCard,dilemma,callLine} from './mesa-del-dia.mjs';
+import {callOptions,callForecast} from './llamadas.mjs';
+import {closingCall} from './duelos.mjs';
+import {pactRoutes} from './propuestas.mjs';
+import {challengeTable} from './reto.mjs';
+import {pollChamber,tryMajority} from './mayorias.mjs';
+import {meetingOptions} from './contactos.mjs';
+import {campaignForks,replayUntil} from './otra-ruta.mjs';
+import {duelPreview,recordVisit,turnDuel,turnDuels,turnSwing,finalDuels} from './duelos.mjs';
+import {cue,soundControl,toggleSound} from './sonido.mjs';
 import {pollJourney,publicCampaignObjective} from './poll-journey.mjs';
 import {campaignTactic} from './campaign-tactic.mjs';
 import {guidedLesson,loadGuideLevel,saveGuideLevel} from './guide.mjs';
 import {guideView,guideLevelButtons} from './guide-view.mjs';
 import { createGame, dispatch as engineDispatch, getEventView, validatePlan, actionCost, getNegotiationPreview } from '../core/engine.mjs';
-import {selectBundle} from '../core/bundles.mjs';
+
 import { exportGame, importGame, saveGame, loadGame } from '../storage/save.mjs';
 import { recordCampaign, campaignSummary, previousCampaign, compareCampaigns } from '../storage/history.mjs';
 import { resolveCampaignBundle, campaignDefinition, campaignObjective, initialResources, partyIdentityDefinition, campaignCommitments } from '../core/campaign.mjs';
 import { idealFor, counterofferOptions, secondBallotOptions } from '../core/negotiation.mjs';
 import { canCampaignHere, campaignDestinations, campaignRanking, provinceShortlist, suggestedVisit } from './strategy.mjs';
-import { portrait, campaignIllustration, hemicycle, actionScene, actionIcon, boardBackdrop, colorInk, readableColor, TILE_POSITIONS, TILE_NAMES } from './visuals.mjs';
-import { suggestCampaignPlan, suggestPactOffers, turnSummary, dialoguePreparation, publicProposalOrder } from './play.mjs';
+import { portrait, hemicycle, actionScene, actionIcon, boardBackdrop, colorInk, readableColor, TILE_POSITIONS, TILE_NAMES } from './visuals.mjs';
+import { suggestCampaignPlan, turnSummary, dialoguePreparation, publicProposalOrder } from './play.mjs';
 import { PROVINCE_PATHS, PROVINCE_ANCHORS, MAP_CALLOUTS } from './geography.mjs';
 import { actionPreview, campaignOpportunities, electionRevealSteps, featuredRival } from './preview.mjs';
 import {electionBulletin, electionPlaceName, congressBulletin} from './election-night.mjs';
@@ -28,6 +43,7 @@ import { campaignRecap } from './campaign-recap.mjs';
 import {campaignCover} from './campaign-cover.mjs';
 import {mountCampaignPoster} from './campaign-poster.mjs';
 import {firstPactTable} from './pact-rematch.mjs';
+import {lastMeetings,checkMeetings} from './sin-reunion.mjs';
 import { randomQuickSetup } from './setup.mjs';
 import { setupIssues, guidedSetupIssues, counterofferAssessment, loadSetupDraft, saveSetupDraft } from './usability.mjs';
 import { staffObservations, debateOutcome } from './experience.mjs';
@@ -54,10 +70,11 @@ const toast=document.getElementById('toast');
 const nf=new Intl.NumberFormat('es-ES');
 const RESERVE_STORAGE_KEY='la-campana-v061-reserve';
 let sourceBundle, bundle, state=null, resumeState=null, commandCounter=0, toastTimer, dialogReturnFocus;
-let pactTrial=null, endingEdition=null;
+let pactTrial=null, endingEdition=null, challenge=null;
 let ui={guideLevel:loadGuideLevel(),reserveForPacts:true,screen:'home',province:'09',table:false,search:'',sort:'name',plan:null,offer:null,vote:null,saved:false,storageNotice:'',setup:{name:'',portrait:'portrait-1',profile:'preparacion',staff:['S1','S2'],commitments:['T1','T2'],positions:{},province:'09',seed:'primera-campana',campaignScenario:null,difficulty:null,partyIdentity:null}};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=v=>nf.format(Number.isFinite(Number(v))?Number(v):0);
+const voteCount=v=>Number(v)===1?'1 voto':fmt(v)+' votos';
 const pct=v=>`${fmt(Math.round(Number(v||0)/10)/10)} %`;
 const signed=v=>`${Number(v)>0?'+':''}${fmt(v)}`;
 const party=id=>bundle.config.parties.find(p=>p.id===id);
@@ -95,15 +112,22 @@ function partyBadge(id,short=false,withIdeology=false){
   const meta=party(id);
   return `<span class="party-badge">${mark(id)}<span>${esc(short?partyShort(id):meta?.name||id)}${withIdeology&&meta?.ideology?`<small class="party-badge-ideology">${esc(meta.ideology)}</small>`:''}</span></span>`;
 }
-function brand(){return `<div class="brand"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="8" fill="#315b70"/><path d="M10 25V15L18 10L26 15V25M9 25H27M13 25V17H23V25M18 17V25" stroke="#fcfaf4" stroke-width="2" stroke-linecap="round"/></svg><div>La campaña<small>España en juego</small></div></div>`;}
-function header(game=false){const wide=!matchMedia('(max-width:760px)').matches;return `<header class="site-header ${game?'game-header':''}">${brand()}<nav class="header-nav" aria-label="Herramientas de campaña">${game?`<details class="tools-menu" ${wide?'open':''} data-wide="${wide}"><summary>Campaña ▾</summary><div class="header-tools"><button type="button" class="text-button" data-act="history">Historial</button><button type="button" class="text-button" data-act="rivals">Rivales</button><button type="button" class="text-button" data-act="team">Equipo</button><button type="button" class="text-button" data-act="export" aria-label="Guardar archivo de partida">Guardar</button></div></details>`:'<span class="edition">Demo · guía en dos niveles</span>'}<button type="button" class="text-button" data-act="help">Cómo jugar</button>${game?'<button type="button" class="text-button" data-act="tutorial-resume">Guía</button>':''}${game?'<button type="button" class="text-button" data-act="home">Inicio</button>':''}</nav></header>`;}
+function brand(){return `<div class="mast-brand"><svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#ffbf43"/><path d="M8 26h24v7H8zm0-4h24v2H8zM11 13l13-9 7 10-10 7h-5z" fill="#112735"/><path d="m17 14 3 2 3-7" stroke="#fff4dd" stroke-width="2" fill="none"/></svg><span>La campaña</span><small>estrateg<strong>IA</strong></small></div>`;}
+function header(game=false){const wide=!matchMedia('(max-width:760px)').matches;return `<header class="site-header ${game?'game-header':''}">${brand()}<nav class="header-nav" aria-label="Herramientas de campaña">${game?`<details class="tools-menu" ${wide?'open':''} data-wide="${wide}"><summary>Campaña ▾</summary><div class="header-tools"><button type="button" class="text-button" data-act="history">Historial</button><button type="button" class="text-button" data-act="rivals">Rivales</button><button type="button" class="text-button" data-act="team">Equipo</button><button type="button" class="text-button" data-act="export" aria-label="Guardar archivo de partida">Guardar</button></div></details>`:''}<button type="button" class="text-button" data-act="help">Cómo jugar</button>${game?'<button type="button" class="text-button" data-act="tutorial-resume">Guía</button>':''}${game?'<button type="button" class="text-button" data-act="home">Inicio</button>':''}${soundControl()}</nav></header>`;}
 function footer(){
-  const saveNote=pactTrial?'Puedes descargar una copia de esta investidura con Guardar.'
+  const saveNote=challenge?'El reto deja tu campaña a salvo. Pulsa Guardar si quieres descargarlo.':pactTrial?'Pulsa Guardar para conservar esta alternativa en un archivo.'
     :state?(ui.saved?'Partida guardada en este navegador.':'Exporta la partida para conservarla.'):'Sin cuentas. Tu partida permanece en este navegador.';
   return `<footer class="site-footer"><p>Una campaña ficticia en la España de 350 escaños. ${saveNote}</p><a href="./credits.html" target="_blank" rel="noopener noreferrer">Créditos y fuentes ↗</a></footer>`;
 }
 function costLine(cost={},reserved=false,compact=false){return `<div class="cost-line"><span class="cost-chip">${compact?`${fmt(cost.budget||0)} caja`:Number(cost.budget||0)===0?'Sin gasto':`${fmt(cost.budget)} caja`}</span><span class="cost-chip">${compact?`${fmt(cost.energy||0)} energía`:Number(cost.energy||0)===0?'Sin desgaste':`${fmt(cost.energy)} energía`}</span>${reserved?`<span class="cost-chip">${typeof reserved==='string'?esc(reserved):compact?'Ocupa una tarea del equipo':'Ocupa una acción de equipo'}</span>`:''}</div>`;}
-function resourceHeader(){const p=state.parties.P1;return `<div class="resource-header"><div class="campaign-person"><div class="mini-portrait">${partyPortrait('P1')}</div><div><strong>${esc(state.candidate.name)}</strong><small>${esc(party('P1')?.name)} · ${esc(bundle.config.candidateProfiles.find(x=>x.id===state.candidate.profile)?.label||'')}</small></div></div><div class="resources" aria-label="Recursos de la campaña">${['budget','energy','cohesion','reputation','readiness'].map(k=>{const max=bundle.config.resources[k].max, val=Number(p[k]||0);return `<div class="resource"${k==='cohesion'&&['0.8.4','0.8.5'].includes(state.rulesVersion)?' title="La coordinación mejora o reduce el alcance de Visitar y Medios; 60 es el nivel habitual."':''}><button type="button" class="resource-label resource-help" data-act="help-resource" data-resource="${k}" aria-label="Qué es ${resourceLabels[k]}">${resourceLabels[k]} <span aria-hidden="true">?</span></button><strong>${fmt(val)}<small>/${fmt(max)}</small></strong><div class="meter" aria-hidden="true" style="--fill:${Math.max(0,Math.min(100,val/max*100))}%"><span></span></div></div>`;}).join('')}</div></div>`;}
+function scoreboard(){
+  if(!['event','planning','debrief'].includes(state.phase))return '';
+  const rows=campaignRanking(state.publishedPolls?.P1,bundle.config.parties).filter(r=>r.projection);
+  const mine=rows.find(r=>r.partyId==='P1'),rival=rows.find(r=>r.partyId!=='P1');
+  if(!mine||!rival)return '';
+  return `<button type="button" class="scoreboard" data-act="scoreboard" aria-label="Consultar sondeo de escaños. Tu partido, ${mine.projection.min} a ${mine.projection.max}. ${esc(party(rival.partyId).name)}, ${rival.projection.min} a ${rival.projection.max}."><small>Sondeo · escaños</small><span>${[mine,rival].map(r=>`<span style="${partyStyle(r.partyId)}"><i></i>${r.partyId==='P1'?'Tú':esc(partyShort(r.partyId))} <b>${r.projection.min}–${r.projection.max}</b></span>`).join('')}</span></button>`;
+}
+function resourceHeader(){const p=state.parties.P1;return `<div class="resource-header"><div class="campaign-person"><div class="mini-portrait">${partyPortrait('P1')}</div><div><strong>${esc(state.candidate.name)}</strong><small>${esc(party('P1')?.name)} · ${esc(bundle.config.candidateProfiles.find(x=>x.id===state.candidate.profile)?.label||'')}</small></div></div>${scoreboard()}<div class="resources" aria-label="Recursos de la campaña">${['budget','energy','cohesion','reputation','readiness'].map(k=>{const max=bundle.config.resources[k].max, val=Number(p[k]||0);return `<div class="resource"${k==='cohesion'&&['0.8.4','0.8.5'].includes(state.rulesVersion)?' title="La coordinación mejora o reduce el alcance de Visitar y Medios; 60 es el nivel habitual."':''}><button type="button" class="resource-label resource-help" data-act="help-resource" data-resource="${k}" aria-label="Qué es ${resourceLabels[k]}">${resourceLabels[k]} <span aria-hidden="true">?</span></button><strong>${fmt(val)}<small>/${fmt(max)}</small></strong><div class="meter" aria-hidden="true" style="--fill:${Math.max(0,Math.min(100,val/max*100))}%"><span></span></div></div>`;}).join('')}</div></div>`;}
 function steps(){const campaign=['event','planning','debrief'].includes(state.phase);return `<div class="steps" aria-label="${campaign?`Turno ${state.turn} de ${bundle.config.turns}`:'Campaña terminada'}">${Array.from({length:bundle.config.turns},(_,i)=>`<span aria-hidden="true" class="step ${i+1<state.turn||!campaign?'passed':i+1===state.turn?'current':''}"></span>`).join('')}<span>${campaign?`Turno ${state.turn} / ${bundle.config.turns}`:state.phase==='election'?'Noche electoral':state.phase==='negotiation'?'Investidura':'Balance de campaña'}</span></div>`;}
 function phaseHeading(label,title,body='',extra=''){return `<div class="phase-heading"><div><p class="eyebrow">${esc(label)}</p><h1 class="phase-title" tabindex="-1" id="phase-heading">${esc(title)}</h1>${body?`<p class="lead">${esc(body)}</p>`:''}</div>${extra}</div>`;}
 function mountToast(){const host=document.querySelector('#panel-dialog[open]')||document.getElementById('main');if(host)host.prepend(toast);}
@@ -114,13 +138,19 @@ function render(focus=false){
   if(sourceBundle) bundle=resolveCampaignBundle(sourceBundle,ui.screen==='setup'?ui.setup:state||ui.setup);
   document.title=ui.screen==='game'&&state
     ? (state.phase==='ending'?'Tu resultado':`Turno ${state.turn}`)+' · La campaña' : 'La campaña · España en juego';
+  app.dataset.screen=ui.screen;
+  app.dataset.phase=ui.screen==='game'?state?.phase||'':'';
   if(ui.screen==='home') app.innerHTML=homeView();
   else if(ui.screen==='setup') app.innerHTML=setupView();
   else app.innerHTML=gameView();
   mountToast();
+  // Centre the chosen district after navigation and keep the keyboard focus
+  // on the corresponding label. Browsing the map never commits a plan.
+  const board=app.querySelector('.board-wrap'),pin=board?.querySelector('.province-label[aria-pressed=true]');
+  if(pin&&board.scrollWidth>board.clientWidth)board.scrollLeft=pin.offsetLeft-board.clientWidth/2;
   if(ui.screen==='setup'){rememberSetup();applySetupStep();}
   const poster=app.querySelector('[data-campaign-poster]');
-  if(poster) void mountCampaignPoster(poster,endingEdition.cover,Boolean(pactTrial));
+  if(poster) void mountCampaignPoster(poster,endingEdition.cover,pactTrial?.fromTurn?'route':Boolean(pactTrial));
   if(focus) focusHeading();
 }
 
@@ -146,6 +176,17 @@ function objectiveView(){
     <div>${compact?'':`<p class="eyebrow">${esc(scenarioLabel())} · ${esc(difficultyLabel())}</p>`}<h2 id="campaign-objective-title">${esc(objective.title)}</h2><p class="objective-progress">${esc(objective.progress)}</p>${complete&&journey?`<p class="poll-journey-final">${esc(journey.label)}</p>`:''}</div>
     <div class="objective-context"><span class="badge">${complete?objective.achieved?'Objetivo conseguido':'Objetivo sin alcanzar':'Tu reto'}</span><details><summary>${complete?'Ver el balance del objetivo':'Qué necesitas conseguir'}</summary>${compact?`<p class="objective-context-label">${esc(scenarioLabel())} · ${esc(difficultyLabel())}</p>`:''}<p>${esc(objective.description)}</p>${journey?`<p class="poll-journey-note">${esc(journey.note)}</p>`:''}${objective.details.length?`<ul>${objective.details.map(detail=>`<li>${esc(detail)}</li>`).join('')}</ul>`:''}</details></div>
   </section>`;
+}
+function preparedSetup(){
+  const s=ui.setup;
+  if(ui.setupAll||ui.setupStep>0)return '';
+  const identity=partyIdentityDefinition(sourceBundle,s);
+  const label=campaignDefinition(sourceBundle,s).label;
+  const level=sourceBundle.config.difficulties.find(x=>x.id===s.difficulty)?.label;
+  const name=s.name.trim()||'Álex Prado';
+  const issues=setupIssues({...s,name});
+  if(issues.length)return '';
+  return `<div class="ready-path" style="${paletteStyle(identity.color)}"><div><strong>${esc(name)} · ${esc(s.commitments.map(id=>topic(id).name).join(' y '))}</strong><small>${esc(s.staff.map(id=>staff(id).name).join(' y '))} · ${esc(label)} · ${esc(level)}</small></div><button type="button" class="primary" data-act="prepared">Jugar con este equipo →</button></div>`;
 }
 function partyPicker(){
   const identities=sourceBundle.config.partyIdentities||[];
@@ -182,7 +223,7 @@ function shortlistView(){
 function playerOpportunityView(poll){
   const opportunity=poll?.opportunity;
   if(!opportunity?.present)return '<p class="scope-note">Tu candidatura no se presenta en esta circunscripción. Puedes seguir el sondeo y los movimientos de sus partidos.</p>';
-  return `<div class="player-opportunity"><strong>Tu candidatura: ${fmt(opportunity.seats)} ${opportunity.seats===1?'escaño estimado':'escaños estimados'}</strong>${opportunity.attack?`<p><span class="opportunity-tag">Ganar</span> El siguiente escaño necesita unos <b>${fmt(opportunity.attack.votesNeeded)} votos más</b> frente a ${esc(party(opportunity.attack.against)?.name||opportunity.attack.against)}.</p>`:''}${opportunity.defense?`<p><span class="opportunity-tag defense">Defender</span> Con unos <b>${fmt(opportunity.defense.votesMargin)} votos propios menos</b>, tu escaño más ajustado pasaría a ${esc(party(opportunity.defense.against)?.name||opportunity.defense.against)}.</p>`:''}<small>Comparación del sondeo manteniendo constante el resto de votos. Las acciones y las jugadas rivales pueden cambiarla.</small></div>`;
+  return `<div class="player-opportunity"><strong>Tu candidatura: ${fmt(opportunity.seats)} ${opportunity.seats===1?'escaño estimado':'escaños estimados'}</strong>${opportunity.attack?`<p><span class="opportunity-tag">Ganar</span> El siguiente escaño necesita <b>${voteCount(opportunity.attack.votesNeeded)} más</b> frente a ${esc(party(opportunity.attack.against)?.name||opportunity.attack.against)}.</p>`:''}${opportunity.defense?`<p><span class="opportunity-tag defense">Defender</span> Con <b>${voteCount(opportunity.defense.votesMargin)} menos</b>, tu escaño más ajustado pasaría a ${esc(party(opportunity.defense.against)?.name||opportunity.defense.against)}.</p>`:''}<small>Comparación del sondeo manteniendo constante el resto de votos. Las acciones y las jugadas rivales pueden cambiarla.</small></div>`;
 }
 function proposalOrderView(){
   const projected=publicProposalOrder(state,sourceBundle),seats=projected.seats;
@@ -194,8 +235,25 @@ function proposalOrderView(){
 function homeView(){
   const saved=resumeState;
   const phaseTitle={event:'Noticia pendiente',planning:'Elige tu jugada',debrief:'Tu turno está resuelto',election:'Noche electoral',negotiation:'Mesa de pactos',ending:'Campaña terminada'};
-  const current=saved ? `<section class="resume-campaign" aria-labelledby="resume-name"><div><small>Tu partida guardada</small><strong id="resume-name">${esc(saved.candidate.name)}</strong><span>Turno ${fmt(saved.turn)} · ${esc(phaseTitle[saved.phase]||'Campaña en curso')}</span></div><button type="button" class="primary" data-act="resume">${saved.phase==='ending'?'Ver mi final':'Continuar partida'} →</button></section>` : '';
-  return `${header()}<main id="main" tabindex="-1" class="home">${storageNoticeView()}<div class="hero"><div><h1 tabindex="-1">Tu partido.<br>Tu candidato.<br>Tu campaña.</h1><p class="lead">Tienes ${fmt(sourceBundle.config.turns)} turnos para ganar escaños. Después tendrás que convencer al Congreso para formar Gobierno.</p>${current}<div class="button-row"><button type="button" class="${saved?'secondary':'primary'} play-now" data-act="new">${saved?'Nueva partida personalizada':'Partida personalizada'} →</button></div><p class="quick-start-note">Elige partido, candidato y equipo.</p><div class="home-secondary"><button type="button" class="text-button" data-act="quick-start">Partida rápida aleatoria</button><button type="button" class="text-button" data-act="import">Importar partida</button></div></div><div class="hero-illustration">${campaignIllustration(sourceBundle.config.partyColors)}</div></div></main>${footer()}`;
+  const current=saved ? `<section class="resume-campaign" aria-labelledby="resume-name"><div><small>Tu partida guardada</small><strong id="resume-name">${esc(saved.candidate.name)}</strong><span>Turno ${fmt(saved.turn)} · ${esc(phaseTitle[saved.phase]||'Campaña en curso')}</span></div><div class="resume-actions"><button type="button" class="primary" data-act="resume">${saved.phase==='ending'?'Ver mi final':'Continuar partida'} →</button><button type="button" data-act="save-original">Descargar partida</button></div><small class="resume-warn">Empezar o importar otra partida cambia el autoguardado.</small></section>` : '';
+  return `${header()}<main id="main" tabindex="-1" class="cartel-home">${storageNoticeView()}
+    <section class="cartel">
+      <div class="cartel-ilustracion"><img src="./assets/hemiciclo.svg" alt="" fetchpriority="high"></div>
+      <div class="cartel-copia">
+        ${portada()}
+        <h1 tabindex="-1"><span>La</span> campaña</h1>
+        <p class="cartel-claim">Diez turnos para ganar escaños.<br>Una noche para pactar el Gobierno.</p>
+        ${current}
+        <div class="cartel-actions">
+          <button type="button" class="${saved?'secondary':'primary'} play-now" data-act="new">${saved?'Nueva partida personalizada':'Crear mi candidatura'} <b aria-hidden="true">→</b></button>
+          ${saved?'':'<p>Elige tu partido, tu candidato y tu equipo.</p>'}
+        </div>
+        ${videoLink()}
+        <div class="cartel-opciones"><button type="button" data-act="quick-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7.5 7.5h.2M12 12h.2m4.3 4.5h.2"/></svg>Partida rápida aleatoria</button><button type="button" data-act="import">Importar partida</button></div>
+      </div>
+      <button type="button" class="reto-portada" data-act="challenge"><small>Reto exprés · Investidura</small><span>132 escaños. ¿Te bastan? <b aria-hidden="true">→</b></span></button>
+    </section>
+  </main>${footer()}`;
 }
 function storageNoticeView(){return ui.storageNotice?`<p class="note warning storage-notice" role="status">${esc(ui.storageNotice)} ${state?'<button type="button" data-act="export">Guardar archivo</button>':'<button type="button" data-act="import">Importar partida</button>'}</p>`:'';}
 function rememberSetup(){saveSetupDraft(ui.setup,sourceBundle);}
@@ -207,8 +265,8 @@ function setupReadinessView(){
   return `<p class="setup-ready"><strong>${esc(ui.setup.name.trim())}</strong> · ${esc(party('P1')?.name)}<br>${esc(ui.setup.staff.map(id=>staff(id)?.name).join(' y '))} te acompañarán.</p>`;
 }
 function updateSetupReadiness(){const issues=setupIssues(ui.setup),status=document.getElementById('setup-readiness'),button=document.querySelector('[data-act="start"]');if(status)status.innerHTML=setupReadinessView();if(button)button.disabled=issues.length>0;for(const id of ['candidate-name','campaign-seed']){const input=document.getElementById(id);if(input)input.setAttribute('aria-invalid',String(issues.some(i=>i.target==='#'+id)));}rememberSetup();applySetupStep();}
-function resetCampaignView(incoming){ui.teamPractice=null;ui.revealIndex=0;ui.counterofferId=null;ui.actorDetails={};ui.staffPalette={};ui.folds={};ui.teamMode='auto';ui.teamChangeNotice='';ui.editingStaff=null;ui.plan=null;ui.offer=null;ui.opportunityKind=null;ui.table=false;ui.search='';ui.sort='name';ui.vote=incoming?.negotiation?.proponent==='P1'?'yes':null;ui.province=incoming?.focusProvince||ui.setup.province;}
-function setupGuide(){return `<aside class="setup-guide" aria-label="Ayuda para crear tu primera campaña"><div><strong>Tu campaña, en cuatro pasos</strong><p>Puedes volver a cualquier paso para cambiar lo que has elegido.</p></div><nav aria-label="Pasos de creación">${['Partido','Candidato','Equipo y programa','Reto y dificultad'].map((label,i)=>`<button type="button" data-act="setup-step" data-step="${i}" aria-current="${!ui.setupAll&&(ui.setupStep||0)===i?'step':'false'}">${i+1}. ${label}</button>`).join('')}<button type="button" class="text-button" data-act="setup-all">${ui.setupAll?'Volver a los pasos':'Ver toda la configuración'}</button></nav></aside>`;}
+function resetCampaignView(incoming){undoPlan=null;ui.revisionOffer=null;ui.lastEnergy=null;ui.teamPractice=null;ui.revealIndex=0;ui.counterofferId=null;ui.actorDetails={};ui.staffPalette={};ui.folds={};ui.teamMode='auto';ui.teamChangeNotice='';ui.editingStaff=null;ui.plan=null;ui.offer=null;ui.opportunityKind=null;ui.table=false;ui.search='';ui.sort='name';ui.vote=incoming?.negotiation?.proponent==='P1'?'yes':null;ui.province=incoming?.focusProvince||ui.setup.province;}
+function setupGuide(){return `<aside class="setup-guide" aria-label="Ayuda para crear tu primera campaña"><div><strong>Personaliza tu campaña</strong></div><nav aria-label="Pasos de creación">${['Partido','Candidato','Equipo y programa','Reto y dificultad'].map((label,i)=>`<button type="button" data-act="setup-step" data-step="${i}" aria-current="${!ui.setupAll&&(ui.setupStep||0)===i?'step':'false'}">${i+1}. ${label}</button>`).join('')}<button type="button" class="text-button" data-act="setup-all">${ui.setupAll?'Volver a los pasos':'Ver toda la configuración'}</button></nav></aside>`;}
 function applySetupStep(){
   const step=Number(ui.setupStep||0),all=!!ui.setupAll;
   const groups=['.party-selection','.setup-grid>section','.setup-grid>div','.campaign-selection'];
@@ -218,7 +276,7 @@ function applySetupStep(){
   if(start)start.hidden=!all&&step!==3;
   if(next){
     next.hidden=all||step===3;
-    next.textContent=['Siguiente · Candidato →','Siguiente · Equipo y programa →','Siguiente · Reto y dificultad →'][step]||'Siguiente →';
+    next.textContent=['Personalizar candidatura →','Siguiente · Equipo y programa →','Siguiente · Reto y dificultad →'][step]||'Siguiente →';
     next.disabled=guidedSetupIssues(ui.setup,{step}).length>0;
   }
 }
@@ -230,7 +288,7 @@ function advanceSetup(){
   ui.setupStep=step+1;render();document.querySelector(`[data-act="setup-step"][data-step="${ui.setupStep}"]`)?.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});return true;
 }
 function defaultPositions(){return Object.fromEntries(bundle.config.topics.map(t=>[t.id,Number(party('P1')?.positions?.[t.id]??t.poles?.[0]?.id??-1)]));}
-function setupView(){const s=ui.setup;const valid=setupIssues(s).length===0;return `${header()}<main id="main" tabindex="-1" class="setup"><div class="setup-title"><div><p class="eyebrow">Tu candidatura · ${esc(party('P1')?.name)}</p><h1 tabindex="-1">Dale identidad a tu campaña.</h1><p class="muted">Puedes empezar con el equipo y el programa que propone tu partido.</p></div><div class="setup-preview">${portrait(s.portrait,'candidate','confident',partyColor('P1'),partyShort('P1'))}</div></div>${setupGuide()}<form id="campaign-setup" novalidate>${partyPicker()}<div class="setup-grid"><section class="paper-card" aria-labelledby="candidate-title"><h2 id="candidate-title">Dale identidad al candidato</h2><div class="field"><label for="candidate-name">Nombre</label><input id="candidate-name" data-setup="name" value="${esc(s.name)}" maxlength="40" autocomplete="off" placeholder="¿Cómo te llamas?" aria-describedby="setup-readiness" aria-invalid="${!valid&&setupIssues(s).some(i=>i.target==='#candidate-name')}" required><p class="hint">Nombre y retrato dan identidad; el perfil decide tus ventajas.</p></div><fieldset class="field"><legend>Retrato</legend><div class="portraits">${Array.from({length:6},(_,i)=>`<button type="button" class="portrait-choice" data-portrait="portrait-${i+1}" aria-label="Retrato ${i+1}" aria-pressed="${s.portrait===`portrait-${i+1}`}">${portrait(`portrait-${i+1}`,'candidate','confident',partyColor('P1'),partyShort('P1'))}</button>`).join('')}</div></fieldset><fieldset class="field"><legend>Tu forma de trabajar</legend>${bundle.config.candidateProfiles.map(p=>`<label class="choice-card"><input type="radio" name="profile" value="${esc(p.id)}" data-setup="profile" ${s.profile===p.id?'checked':''}><span><strong>${esc(p.label)}</strong><small>${esc(profileText[p.id]?.bonus||'')}<br>${esc(profileText[p.id]?.drawback||'')}</small></span></label>`).join('')}</fieldset><div class="grid-two"><div class="field"><label for="starting-province">Punto de partida</label><select id="starting-province" data-setup="province">${provinceOptions(s.province,true)}</select></div><div class="field"><label for="campaign-seed">Clave de campaña</label><div class="campaign-key-controls"><input id="campaign-seed" data-setup="seed" value="${esc(s.seed)}" maxlength="64" spellcheck="false" aria-describedby="campaign-key-hint setup-readiness"><button type="button" class="secondary" data-act="new-story-key">Generar otra clave</button></div><p id="campaign-key-hint" class="hint">Puedes dejar esta clave tal como está. Sirve para repetir la campaña en las mismas condiciones.</p></div></div></section><div><section class="paper-card" aria-labelledby="staff-title"><h2 id="staff-title" tabindex="-1">Elige tu equipo <span class="selection-counter">${s.staff.length} / 2</span></h2><p class="hint">Elige dos. Para cambiar a alguien, desmarca una selección primero.</p><div class="staff-select">${bundle.config.staff.map(p=>`<label class="choice-card staff-choice"><input type="checkbox" data-staff="${esc(p.id)}" ${s.staff.includes(p.id)?'checked':''}><div class="staff-avatar">${portrait(p.id,'staff')}</div><span><strong>${esc(p.name)}</strong><small>${esc(staffLabels[p.specialty]||p.specialty)}</small><small>${esc(staffVoices[p.id]||'')}</small><small>${esc(staffBonus(p))}</small></span></label>`).join('')}</div></section><section class="paper-card section-gap" aria-labelledby="topics-title"><h2 id="topics-title" tabindex="-1">Lo que vas a defender</h2>${bundle.config.topics.some(t=>t.poles)?`<div class="positions">${bundle.config.topics.map(t=>`<fieldset class="position-group"><legend>${esc(t.name)}</legend><div class="position-poles">${(t.poles||[]).map(p=>`<label class="pole-choice"><input type="radio" name="position-${esc(t.id)}" data-position="${esc(t.id)}" value="${esc(p.id)}" ${Number(s.positions[t.id])===Number(p.id)?'checked':''}><span>${esc(p.label)}</span></label>`).join('')}</div></fieldset>`).join('')}</div>`:''}<fieldset><legend>Tus dos prioridades <span class="selection-counter">${s.commitments.length} / 2</span></legend><p class="hint">En los pactos podrás defender estos dos temas o ceder en uno para conseguir apoyos.</p><div class="topic-grid">${bundle.config.topics.map(t=>`<label class="choice-card"><input type="checkbox" data-commitment="${esc(t.id)}" ${s.commitments.includes(t.id)?'checked':''}><span><strong>${esc(t.name)}</strong></span></label>`).join('')}</div></fieldset></section></div></div>${scenarioPicker()}<div class="setup-summary"><div id="setup-readiness" aria-live="polite">${setupReadinessView()}</div><div class="button-row">${!ui.setupAll&&ui.setupStep>0?`<button type="button" class="secondary" data-act="setup-step" data-step="${ui.setupStep-1}">Paso anterior</button>`:'<button type="button" class="secondary" data-act="home">Volver al inicio</button>'}<button type="button" class="primary" data-act="setup-next">Siguiente →</button><button type="submit" class="primary" data-act="start" aria-describedby="setup-readiness" ${valid?'':'disabled'}>Abrir la sala de campaña →</button></div></div></form></main>${footer()}`;}
+function setupView(){const s=ui.setup;const valid=setupIssues(s).length===0;return `${header()}<main id="main" tabindex="-1" class="setup"><div class="setup-title"><div><p class="eyebrow">Tu candidatura · ${esc(party('P1')?.name)}</p><h1 tabindex="-1">${ui.setupAll?'Tu candidatura':['¿A quién representas?','¿Quién da la cara?','¿Qué vas a defender?','¿Hasta dónde quieres llegar?'][ui.setupStep||0]}</h1><p class="muted">${ui.setupAll?'Revisa tu candidatura antes de empezar.':['Elige un partido. Puedes jugar ya o personalizar tu candidatura.','Elige un nombre y una especialidad para la campaña.','Escoge dos colaboradores y dos prioridades para negociar.','Para empezar, prueba la campaña abierta en Iniciación.'][ui.setupStep||0]}</p></div><div class="setup-preview">${portrait(s.portrait,'candidate','confident',partyColor('P1'),partyShort('P1'))}</div></div>${setupGuide()}<form id="campaign-setup" novalidate>${partyPicker()}${preparedSetup()}<div class="setup-grid"><section class="paper-card" aria-labelledby="candidate-title"><h2 id="candidate-title">Dale identidad al candidato</h2><div class="field"><label for="candidate-name">Nombre</label><input id="candidate-name" data-setup="name" value="${esc(s.name)}" maxlength="40" autocomplete="off" placeholder="¿Cómo te llamas?" aria-describedby="setup-readiness" aria-invalid="${!valid&&setupIssues(s).some(i=>i.target==='#candidate-name')}" required><p class="hint">Nombre y retrato dan identidad; el perfil decide tus ventajas.</p></div><fieldset class="field"><legend>Retrato</legend><div class="portraits">${Array.from({length:6},(_,i)=>`<button type="button" class="portrait-choice" data-portrait="portrait-${i+1}" aria-label="Retrato ${i+1}" aria-pressed="${s.portrait===`portrait-${i+1}`}">${portrait(`portrait-${i+1}`,'candidate','confident',partyColor('P1'),partyShort('P1'))}</button>`).join('')}</div></fieldset><fieldset class="field"><legend>Tu forma de trabajar</legend>${bundle.config.candidateProfiles.map(p=>`<label class="choice-card"><input type="radio" name="profile" value="${esc(p.id)}" data-setup="profile" ${s.profile===p.id?'checked':''}><span><strong>${esc(p.label)}</strong><small>${esc(profileText[p.id]?.bonus||'')}<br>${esc(profileText[p.id]?.drawback||'')}</small></span></label>`).join('')}</fieldset><div class="grid-two"><div class="field"><label for="starting-province">Punto de partida</label><select id="starting-province" data-setup="province">${provinceOptions(s.province,true)}</select></div><div class="field"><label for="campaign-seed">Clave de campaña</label><div class="campaign-key-controls"><input id="campaign-seed" data-setup="seed" value="${esc(s.seed)}" maxlength="64" spellcheck="false" aria-describedby="campaign-key-hint setup-readiness"><button type="button" class="secondary" data-act="new-story-key">Generar otra clave</button></div><p id="campaign-key-hint" class="hint">Puedes dejar esta clave tal como está. Sirve para repetir la campaña en las mismas condiciones.</p></div></div></section><div><section class="paper-card" aria-labelledby="staff-title"><h2 id="staff-title" tabindex="-1">Elige tu equipo <span class="selection-counter">${s.staff.length} / 2</span></h2><p class="hint">Elige dos. Para cambiar a alguien, desmarca una selección primero.</p><div class="staff-select">${bundle.config.staff.map(p=>`<label class="choice-card staff-choice"><input type="checkbox" data-staff="${esc(p.id)}" ${s.staff.includes(p.id)?'checked':''}><div class="staff-avatar">${portrait(p.id,'staff')}</div><span><strong>${esc(p.name)}</strong><small>${esc(staffLabels[p.specialty]||p.specialty)}</small><small>${esc(staffVoices[p.id]||'')}</small><small>${esc(staffBonus(p))}</small></span></label>`).join('')}</div></section><section class="paper-card section-gap" aria-labelledby="topics-title"><h2 id="topics-title" tabindex="-1">Lo que vas a defender</h2>${bundle.config.topics.some(t=>t.poles)?`<div class="positions">${bundle.config.topics.map(t=>`<fieldset class="position-group"><legend>${esc(t.name)}</legend><div class="position-poles">${(t.poles||[]).map(p=>`<label class="pole-choice"><input type="radio" name="position-${esc(t.id)}" data-position="${esc(t.id)}" value="${esc(p.id)}" ${Number(s.positions[t.id])===Number(p.id)?'checked':''}><span>${esc(p.label)}</span></label>`).join('')}</div></fieldset>`).join('')}</div>`:''}<fieldset><legend>Tus dos prioridades <span class="selection-counter">${s.commitments.length} / 2</span></legend><p class="hint">En los pactos podrás defender estos dos temas o ceder en uno para conseguir apoyos.</p><div class="topic-grid">${bundle.config.topics.map(t=>`<label class="choice-card"><input type="checkbox" data-commitment="${esc(t.id)}" ${s.commitments.includes(t.id)?'checked':''}><span><strong>${esc(t.name)}</strong></span></label>`).join('')}</div></fieldset></section></div></div>${scenarioPicker()}${resumeState?`<p class="start-warning">Al empezar, esta candidatura ocupará el autoguardado. <button type="button" class="text-button" data-act="save-original">Descargar la partida anterior</button></p>`:''}<div class="setup-summary"><div id="setup-readiness" aria-live="polite">${setupReadinessView()}</div><div class="button-row">${!ui.setupAll&&ui.setupStep>0?`<button type="button" class="secondary" data-act="setup-step" data-step="${ui.setupStep-1}">Paso anterior</button>`:'<button type="button" class="secondary" data-act="home">Volver al inicio</button>'}<button type="button" class="primary" data-act="setup-next">Siguiente →</button><button type="submit" class="primary" data-act="start" aria-describedby="setup-readiness" ${valid?'':'disabled'}>Abrir la sala de campaña →</button></div></div></form></main>${footer()}`;}
 function staffBonus(p){if(p.bonus?.discountBudget)return `${p.bonus.discountBudget} menos de gasto en ${p.bonus.action==='research'?'Afinar sondeo':'Organizar voluntarios'}.`;if(p.bonus?.extraReadiness)return `Ensayar intervención suma ${p.bonus.extraReadiness} ficha extra.`;if(p.bonus?.extraRapport)return `Reunirse con una asociación mejora ${p.bonus.extraRapport} punto extra la relación.`;return '';}
 function provinceOptions(selected,onlyCampaign=true){return (onlyCampaign?campaignDestinations(bundle):[...bundle.provinces.districts].sort((a,b)=>a.name.localeCompare(b.name,'es'))).map(p=>`<option value="${p.id}" ${p.id===selected?'selected':''}>${esc(p.name)} · ${p.seats} ${p.seats===1?'escaño':'escaños'}</option>`).join('');}
 function gameView(){
@@ -243,10 +301,9 @@ function gameView(){
     content='<div class="note error" role="alert">No se ha podido mostrar esta pantalla. Puedes guardar el archivo de partida y regresar al inicio.</div>';
   }
   const planning=['planning','debrief'].includes(state.phase);
-  const newsFirst=state.phase==='event'&&state.activeEvent!=='E07';
-  const context=state.phase==='ending'?'':resourceHeader()+(planning?`<div class="planning-briefline">${steps()}${state.phase==='debrief'?objectiveView():''}</div>`:steps()+(newsFirst?'':objectiveView()));
+  const context=state.phase==='ending'?'':resourceHeader()+steps();
   const reaction=state.phase==='planning'||state.phase==='ending'?'':newsOutcomeView();
-  return `${header(true)}<main id="main" tabindex="-1" class="game-shell phase-${esc(state.phase)} ${state.phase==='event'&&state.activeEvent==='E07'?'debate-live':''}">${storageNoticeView()}${legacyNoticeView()}${trialBanner()}${context}${reaction}${content}${planning?'':tutorialView()}${newsFirst||state.phase==='planning'?objectiveView():''}</main>${footer()}`;
+  return `${header(true)}<main id="main" tabindex="-1" class="game-shell phase-${esc(state.phase)} ${state.phase==='event'&&state.activeEvent==='E07'?'debate-live':''}">${storageNoticeView()}${legacyNoticeView()}${challengeBanner()}${trialBanner()}${context}${reaction}${content}${planning?'':tutorialView()}${state.phase!=='ending'?objectiveView():''}</main>${footer()}`;
 }
 function effectsText(effects=[]){return effects.map(e=>{if(typeof e==='string')return e;if(e.type==='stat')return `${resourceLabels[e.stat]||e.stat} ${signed(e.delta)}`;if(e.type==='rapport')return `${civil(e.target)?.name||e.target} ${signed(e.delta)} relación`;if(e.type==='relation')return `${party(e.target)?.name||e.target} ${signed(e.delta)} relación`;if(e.type==='organization')return 'Organización local +1';if(e.type==='support')return `${e.delta>0?'Más':'Menos'} alcance ${e.target==='national'?'nacional':`en ${district(e.target)?.name||'tu provincia'}`}`;if(e.type==='promise_open')return 'Queda una respuesta pendiente';if(e.type==='promise_close')return e.status==='fulfilled'?'Resuelves las respuestas pendientes':e.status==='reduced'?'Renegocias su alcance':'Cierras la respuesta sin entregarla';return null;}).filter(Boolean).join(' · ');}
 function debatePreparationView(){
@@ -272,7 +329,7 @@ function eventView(){
   const view=getEventView(state,sourceBundle),story=eventStory(state,sourceBundle);if(story){Object.assign(story.stage&&view.stage?view.stage:view.event,{title:story.title,shortBody:story.shortBody,body:story.body});for(const o of view.options){if(story.optionLabels[o.id])o.shortLabel=story.optionLabels[o.id];if(story.optionDetails?.[o.id])o.label=story.optionDetails[o.id];}}const ev=view.event,scene=view.stage||ev,stages=ev.stages||[],debate=stages.length?debateScene(state,sourceBundle):null,antecedent=debate?.antecedent??story?.antecedent;
   const sections={territory:'En la provincia',team:'Desde la sede',closing:'Recta final',radio:'En antena',politics:'Noticias de campaña'};
   const newsSection=sections[story?.format] || 'Noticias de campaña';
-  return `${stages.length?'<div class="debate-heading">':''}${phaseHeading(stages.length?`Debate · momento ${view.index+1} de ${stages.length}`:newsSection,scene.title||ev.title,'',`<span class="badge">${esc(stages.length?'Debate nacional':district(state.focusProvince)?.name||'Tu campaña')}</span>`)}${stages.length?`<div class="debate-stages" aria-label="Etapas del debate">${stages.map((s,i)=>`<span class="debate-stage ${i===view.index?'active':i<view.index?'done':''}" ${i===view.index?'aria-current="step"':''}>${i+1}. ${esc(debate?.stageTitles[i]||s.title)}${i<view.index?' ✓':''}</span>`).join('')}</div>`:''}${stages.length?'</div>':''}<div class="event-layout compact-event ${stages.length?'debate-event':'choice-event news-desk'}"><section class="event-scene ${story?'story-'+story.format:''}${story?.promiseRequests?.length?' has-promises':''}${story?.neighbourDecision||story?.encounter?' has-public-questions':''}" aria-label="Situación">${stages.length&&story?`<div class="story-format"><span aria-hidden="true">${actionIcon(story.icon)}</span>${stages.length?'Debate en directo':esc(({territory:'Territorio',team:'Tu organización',closing:'Recta final',radio:'En antena',politics:'Decisión política'})[story.format])}</div>`:''}<div class="scene-signal">${stages.length?'En directo':''}</div>${stages.length?debateCastView(view):story?.speaker?eventSpeakerView(story):`<div class="event-portrait-row">${partyPortrait('P1')}<div><strong>${esc(state.candidate.name)}</strong><small>${esc(party('P1')?.name)}</small></div></div>`}<p class="event-short-body">${esc(debate?.moderatorQuestion||story?.newsIntro||(scene.shortBody||ev.shortBody||scene.body||ev.body))}</p>${contradictionMessagesView(story)}${debate?.bet?`<p class="news-context debate-bet-reminder"><strong>Tu apuesta:</strong> ${esc(debate.bet.text)} ${debate.bet.active?'Puedes aprovecharla en esta ronda.':debate.stage<debate.bet.stage?'Puedes seguirla o elegir otra respuesta.':'El momento de su refuerzo ya ha pasado.'}</p>`:''}${debate?`<blockquote class="debate-challenge" style="${partyStyle(debate.rivalId)}"><strong>${esc(debate.rivalName)}</strong><p>${esc(debate.rivalLine)}</p></blockquote>`:''}${story?.contextNote?`<p class="option-intent news-context"><strong>${esc(story.contextNote.label)}:</strong> ${esc(story.contextNote.text)}</p>`:''}${story?.publicProposal?`<blockquote class="debate-challenge news-public-proposal" style="${partyStyle(story.publicProposal.partyId)}"><strong>${esc(party(story.publicProposal.partyId)?.name)} propone</strong><p>${esc(story.publicProposal.request||story.publicProposal.proposal+'.')}</p><small>${story.publicProposal.agreement?'Coincidís en esta propuesta.':'Tu programa plantea otra vía.'}</small></blockquote>`:''}${story?.promiseRequests?.length?`<div class="promise-requests" aria-label="Lo que prometiste contestar">${story.promiseRequests.map(p=>`<p><strong>${esc(p.name)}: ${esc(p.request)}</strong><br>${esc(p.question)}<br><small>Tu propuesta: ${esc(p.proposal)}</small><br><small>Compromiso del turno ${p.openedTurn} · entrega en el turno ${p.dueTurn}</small></p>`).join('')}<p>La entrega se resuelve antes de tu última jugada. Reserva caja o una tarea del equipo.</p></div>`:''}<p class="scene-agenda-note">${stages.length?'Al terminar el debate elegirás tu jugada.':'Tu respuesta se aplica al momento.'}</p>${antecedent?`<button type="button" class="story-antecedent" data-act="antecedent" data-entry="${esc(antecedent.entryId)}" aria-label="Ver antecedente: ${esc(antecedent.label)}">↶ ${esc(antecedent.label)}</button>`:''}<details class="play-details"><summary>Más detalles</summary><p>${esc(scene.body||ev.body)}</p></details></section><section class="options" aria-label="Decisiones disponibles" style="--option-count:${view.options.length}">${[...view.options].sort((a,b)=>Number(Boolean(b.availability?.available))-Number(Boolean(a.availability?.available))).map(o=>{
+  return `${stages.length?'<div class="debate-heading">':''}${phaseHeading(stages.length?`Debate · momento ${view.index+1} de ${stages.length}`:newsSection,scene.title||ev.title,'',`<span class="badge">${esc(stages.length?'Debate nacional':district(state.focusProvince)?.name||'Tu campaña')}</span>`)}${stages.length?`<div class="debate-stages" aria-label="Etapas del debate">${stages.map((s,i)=>`<span class="debate-stage ${i===view.index?'active':i<view.index?'done':''}" ${i===view.index?'aria-current="step"':''}>${i+1}. ${esc(debate?.stageTitles[i]||s.title)}${i<view.index?' ✓':''}</span>`).join('')}</div>`:''}${stages.length?'</div>':''}<div class="event-layout compact-event ${stages.length?'debate-event':'choice-event news-desk'}"><section class="event-scene ${story?'story-'+story.format:''}${story?.promiseRequests?.length?' has-promises':''}${story?.neighbourDecision||story?.encounter?' has-public-questions':''}" aria-label="Situación">${stages.length&&story?`<div class="story-format"><span aria-hidden="true">${actionIcon(story.icon)}</span>${stages.length?'Debate en directo':esc(({territory:'Territorio',team:'Tu organización',closing:'Recta final',radio:'En antena',politics:'Decisión política'})[story.format])}</div>`:''}<div class="scene-signal">${stages.length?'En directo':''}</div>${stages.length?debateCastView(view):story?.speaker?eventSpeakerView(story):`<div class="event-portrait-row">${partyPortrait('P1')}<div><strong>${esc(state.candidate.name)}</strong><small>${esc(party('P1')?.name)}</small></div></div>`}<p class="event-short-body">${esc(debate?.moderatorQuestion||story?.newsIntro||(scene.shortBody||ev.shortBody||scene.body||ev.body))}</p>${contradictionMessagesView(story)}${debate?.bet?`<p class="news-context debate-bet-reminder"><strong>Tu apuesta:</strong> ${esc(debate.bet.text)} ${debate.bet.active?'Puedes aprovecharla en esta ronda.':debate.stage<debate.bet.stage?'Puedes seguirla o elegir otra respuesta.':'El momento de su refuerzo ya ha pasado.'}</p>`:''}${debate?`<blockquote class="debate-challenge" style="${partyStyle(debate.rivalId)}"><strong>${esc(debate.rivalName)}</strong><p>${esc(debate.rivalLine)}</p></blockquote>`:''}${story?.contextNote?`<p class="option-intent news-context"><strong>${esc(story.contextNote.label)}:</strong> ${esc(story.contextNote.text)}</p>`:''}${story?.publicProposal?`<blockquote class="debate-challenge news-public-proposal" style="${partyStyle(story.publicProposal.partyId)}"><strong>${esc(party(story.publicProposal.partyId)?.name)} propone</strong><p>${esc(story.publicProposal.request||story.publicProposal.proposal+'.')}</p><small>${story.publicProposal.agreement?'Coincidís en esta propuesta.':'Tu programa plantea otra vía.'}</small></blockquote>`:''}${story?.promiseRequests?.length?`<div class="promise-requests" aria-label="Lo que prometiste contestar">${story.promiseRequests.map(p=>`<p><strong>${esc(p.name)}: ${esc(p.request)}</strong><br>${esc(p.question)}<br><small>Tu propuesta: ${esc(p.proposal)}</small><br><small>Compromiso del turno ${p.openedTurn} · entrega en el turno ${p.dueTurn}</small></p>`).join('')}<p>La entrega se resuelve antes de tu última jugada. Reserva caja o una tarea del equipo.</p></div>`:''}<p class="scene-agenda-note">${stages.length?'Al terminar el debate elegirás tu jugada.':ev.id==='E01'?'Anuncia una de tus dos prioridades o sigue la ruta sin gastar. Eliges ahora.':'Tu respuesta se aplica al momento.'}</p>${antecedent?`<button type="button" class="story-antecedent" data-act="antecedent" data-entry="${esc(antecedent.entryId)}" aria-label="Ver antecedente: ${esc(antecedent.label)}">↶ ${esc(antecedent.label)}</button>`:''}<details class="play-details"><summary>Más detalles</summary><p>${esc(scene.body||ev.body)}</p></details></section><section class="options" aria-label="Decisiones disponibles" style="--option-count:${view.options.length}">${[...view.options].sort((a,b)=>Number(Boolean(b.availability?.available))-Number(Boolean(a.availability?.available))).map(o=>{
     if(!stages.length) return newsDecisionCard(o,story,state,sourceBundle,{esc,fmt,staff,icon:actionIcon,learningText});
     const a=o.availability||{available:false,reason:'Esta opción no está disponible.',cost:o.cost||{},staffChoices:[]};
     const choices=(a.staffChoices||[]).map(x=>typeof x==='string'?x:x.id).filter(Boolean);
@@ -380,10 +437,10 @@ function pactReserveHelpView(){
 function bridgePreparationView(){
   const d=dialoguePreparation(state,sourceBundle);if(!d)return '';
   const base=bundle.config.negotiation.dialogueBridge.minPlayerRelation;
-  const label=!d.proponent?'sin propuesta prevista':d.outOfTime?'revisar el plazo':d.ready?'confianza preparada':'conversaciones pendientes';
+  const label=!d.proponent?'sin socio en el turno de propuestas':d.outOfTime?'revisar el plazo':d.ready?'confianza preparada':'conversaciones pendientes';
   const condition=d.proponent?`Si ${party(d.proponent)?.name} llega a presentar propuesta, tu sí puede facilitar el diálogo. Programa y apoyos aún deben encajar.`:'';
   return `<details class="planning-pacts" data-ui-fold="pacts" ${ui.folds?.pacts?'open':''}>
-    <summary>Preparar pactos · ${esc(label)}</summary>
+    <summary>Apoyar a otro partido · ${esc(label)}</summary>
     <section class="bridge-preparation" aria-label="Preparar un puente de diálogo">
       <div class="bridge-partners">${d.partners.map(p=>`<span style="${partyStyle(p.id)}"><b>${esc(p.name)}</b><span class="bridge-confidence">${fmt(p.current)} / ${fmt(p.targetLevel)}</span></span>`).join('')}</div>
       <p>${esc(d.outOfTime?d.reason:d.proponent?(d.ready?condition:d.reason):d.reason)}</p>
@@ -401,8 +458,10 @@ function bridgePreparationView(){
 }
 function ensurePlan(){
   if(ui.plan)return;
-  const suggestion=suggestCampaignPlan(state,sourceBundle,suggestionOptions({provinceId:ui.province}));
+  if(state.rulesVersion==='0.8.5'&&state.turn>1)ui.province=nextDistrict(state,sourceBundle);
+  const suggestion=openingPlan(state,sourceBundle,suggestionOptions({provinceId:ui.province}));
   ui.plan=suggestion.plan;ui.teamMode='auto';ui.planAdvice=suggestion.reason;
+  if(ui.plan.candidate.id==='visit')ui.province=ui.plan.candidate.target;
 }
 function visitAvailability(provinceId){
   return validatePlan(state,{candidate:{id:'visit',target:provinceId},staff:Object.fromEntries(state.selectedStaff.filter(id=>!state.reservedStaff.includes(id)).map(id=>[id,{id:'wait',target:null}]))},sourceBundle);
@@ -433,12 +492,12 @@ function opportunityHint(provinceId,kind=null){
   const candidates=[{kind:'attack',margin:op.attack,votes:op.attack?.votesNeeded},{kind:'defense',margin:op.defense,votes:op.defense?.votesMargin}].filter(x=>x.margin);
   const chosen=candidates.find(x=>x.kind===kind)||candidates.sort((a,b)=>a.votes-b.votes)[0];
   if(!chosen)return {kind:null,text:`Tu proyección: ${fmt(op.seats)} escaños.`};
-  return {...chosen,against:chosen.margin.against,text:chosen.kind==='attack'?`Ganar otro: ~${fmt(chosen.votes)} votos más frente a ${party(chosen.margin.against)?.name||chosen.margin.against}.`:`Defender: ~${fmt(chosen.votes)} votos propios menos darían tu escaño a ${party(chosen.margin.against)?.name||chosen.margin.against}.`};
+  return {...chosen,against:chosen.margin.against,text:chosen.kind==='attack'?`Ganar otro con ${voteCount(chosen.votes)} más frente a ${party(chosen.margin.against)?.name||chosen.margin.against}.`:`Con ${voteCount(chosen.votes)} menos cederías tu escaño a ${party(chosen.margin.against)?.name||chosen.margin.against}.`};
 }
 function mapOpportunitiesView(){
   const items=campaignOpportunities(state.publishedPolls?.P1,bundle);
   if(!items.length)return '';
-  return `<div class="map-opportunities" role="group" aria-label="Dos destinos que cambian la campaña">${items.map(item=>`<button type="button" class="map-opportunity ${item.kind}" data-province="${item.provinceId}" data-opportunity-kind="${item.kind}" aria-pressed="${ui.province===item.provinceId}" aria-label="${esc(opportunityHint(item.provinceId,item.kind).text)} ${esc(item.provinceName)}"><span class="opportunity-symbol" aria-hidden="true">${item.kind==='attack'?'+':'◆'}</span><span><strong>${item.kind==='attack'?'Ganar':'Defender'} · ${esc(item.provinceName)}</strong><small>~${fmt(item.votes)} ${item.kind==='attack'?'votos más':'votos menos'} · ${esc(party(item.against)?.name||item.against)}</small>${state.phase==='planning'&&!visitAvailability(item.provinceId).ok?'<small class="opportunity-unavailable">Visita sin recursos · puedes consultar</small>':''}</span></button>`).join('')}</div>`;
+  return `<div class="map-opportunities" role="group" aria-label="Dos destinos que cambian la campaña">${items.map(item=>`<button type="button" class="map-opportunity ${item.kind}" data-province="${item.provinceId}" data-opportunity-kind="${item.kind}" aria-pressed="${ui.province===item.provinceId}" aria-label="${esc(opportunityHint(item.provinceId,item.kind).text)} ${esc(item.provinceName)}"><span class="opportunity-symbol" aria-hidden="true">${item.kind==='attack'?'+':'◆'}</span><span><strong>${item.kind==='attack'?'Ganar':'Defender'} · ${esc(item.provinceName)}</strong><small>≈ ${voteCount(item.votes)} ${item.kind==='attack'?'más':'menos'} · ${esc(party(item.against)?.name||item.against)}</small>${state.phase==='planning'&&!visitAvailability(item.provinceId).ok?'<small class="opportunity-unavailable">Visita sin recursos · puedes consultar</small>':''}</span></button>`).join('')}</div>`;
 }
 function quickDraft(id){
   const item={id,target:chooseTarget(actionDefinition('candidate',id))};
@@ -489,7 +548,7 @@ function simpleActions(){
   const labels={visit:'Visitar',interview:'Medios',fundraise:'Recaudar',rest:'Descansar'};
   const available=Object.fromEntries(state.selectedStaff.filter(id=>!state.reservedStaff.includes(id)).map(id=>[id,{id:'wait',target:null}]));
   const drafts=Object.fromEntries(['visit','interview','fundraise','rest'].map(id=>[id,id==='interview'&&ui.plan.candidate.id==='contrast'?ui.plan:quickDraft(id)]));
-  const tactic=campaignTactic(state,sourceBundle,{plan:ui.plan,mediaPlan:drafts.interview});
+  const tactic=!dayOptions().length&&campaignTactic(state,sourceBundle,{plan:ui.plan,mediaPlan:drafts.interview});
   return `<div class="direct-actions" role="group" aria-label="Tu jugada">${['visit','interview','fundraise','rest'].map(id=>{
     const draft=drafts[id],preview=actionPreview(state,sourceBundle,draft.candidate,{plan:draft});
     const check=validatePlan(state,{candidate:draft.candidate,staff:available},sourceBundle);
@@ -499,16 +558,80 @@ function simpleActions(){
     return `<button type="button" class="direct-action ${tactic?.actionId===id?'has-tactic':''}" data-action-actor="candidate" data-action-id="${id}" ${tactic?.actionId===id?'aria-describedby="campaign-tactic"':''} aria-pressed="${ui.plan.candidate.id===id||(id==='interview'&&ui.plan.candidate.id==='contrast')}" ${check.ok?'':`disabled title="${esc(check.error?.message||'Faltan recursos')}"`}><span class="direct-action-icon" aria-hidden="true">${actionIcon(id)}</span><span><strong>${labels[id]}</strong>${tactic?.actionId===id?'<span class="action-tactic-marker">Respuesta lista</span>':''}<small class="action-preview ${preview?.fundraising?.abuse?'preview-warning':''}">${esc(check.ok?benefit:check.error?.message||'Faltan recursos')}</small>${prep&&(prep.current||prep.proposed)?`<span class="media-ready">${teamPips(prep.current,prep.proposed,prep.max)}</span>`:''}${future?`<small class="action-repeat-note">${esc(future)}</small>`:''}<span class="direct-action-cost">${fmt(preview.cost.budget||0)} caja · ${fmt(preview.cost.energy||0)} energía</span></span></button>`;
   }).join('')}</div>${tactic?`<p class="campaign-tactic" id="campaign-tactic"><strong>${esc(tactic.message)}</strong> <span>${esc(tactic.consequence)}</span></p>`:''}`;
 }
-function mediaReplyTarget(){
-  if(state.phase!=='planning')return null;
-  return bundle.config.parties.filter(p=>p.id!=='P1').map(p=>rivalStory(state,sourceBundle,{partyId:p.id}))
-    .find(s=>s?.turn===state.turn-1&&s.actionId==='contrast'&&s.target==='P1')||null;
-}
+function mediaReplyTarget(){return replyTo(state,sourceBundle);}
 function mediaReplyView(){
   const rival=mediaReplyTarget();if(!rival||!['interview','contrast'].includes(ui.plan.candidate.id))return '';
-  const contrast=ui.plan.candidate.id==='contrast',readiness=plannedReadiness(),rule=actionDefinition('candidate','contrast').effect;
-  const risk=readiness>0?rule.riskPreparedPercent:rule.riskUnpreparedPercent;
-  return `<fieldset class="media-reply"><legend>Qué dirás en Medios</legend><p>${esc(party(rival.partyId).name)} te contrastó en el turno ${rival.turn}. Puedes defender tu propuesta o entrar en la comparación.</p><div><button type="button" data-act="media-style" data-style="defend" aria-pressed="${!contrast}">Defender mi prioridad</button><button type="button" data-act="media-style" data-style="compare" aria-pressed="${contrast}">Comparar con ${esc(party(rival.partyId).short||party(rival.partyId).name)}</button></div><small>${contrast?`La comparación enfría la relación ${rule.relation}. Riesgo de efecto contrario: ${risk} %; si ocurre, pierdes alcance y ${Math.abs(rule.boomerangReputation)} de reputación.${readiness?' Usa una ficha de preparación.':''}`:'Das alcance a tu propuesta sin enfriar esta relación.'} Esta es tu única jugada del candidato.</small></fieldset>`;
+  const contrast=ui.plan.candidate.id==='contrast',readiness=plannedReadiness();
+  const result=contrast?replyCost(state,sourceBundle,ui.plan):null;
+  return `<fieldset class="media-reply"><legend>Qué dirás en Medios</legend><p>${esc(party(rival.partyId).name)} te contrastó en el turno ${rival.turn}. Puedes defender tu propuesta o entrar en la comparación.</p><div><button type="button" data-act="media-style" data-style="defend" aria-pressed="${!contrast}">Defender mi prioridad</button><button type="button" data-act="media-style" data-style="compare" aria-pressed="${contrast}">Comparar con ${esc(party(rival.partyId).short||party(rival.partyId).name)}</button></div><small>${contrast?`Puedes ganar alcance y quitárselo a tu rival. Riesgo de que salga mal · ${result.risk} %. ${esc(result.text)}${readiness?' Usa una ficha de preparación.':''}`:'Das alcance a tu propuesta sin enfriar esta relación.'} Esta es tu única jugada del candidato.</small></fieldset>`;
+}
+function majorityResult(seats,assumptions){
+  const tally=tryMajority(seats,assumptions);
+  if(!tally)return '';
+  const {yes,no,abstain,first,second,missing}=tally;
+  const verdict=first?'Mayoría absoluta en primera':second?'Te bastaría la segunda votación':yes===no?'Un empate deja fuera tu propuesta':'Los noes aún ganan';
+  const need=first?'':second?'En segunda basta con superar los noes.':`Para la primera te falta${missing===1?'':'n'} ${missing} ${missing===1?'sí':'síes'}.${yes>0?' Prueba con otra abstención o un apoyo.':''}`;
+  return `<strong>${verdict}</strong><span>${yes} síes · ${no} noes · ${abstain} abstenciones</span>
+    <div class="sum-bar" aria-hidden="true"><i style="width:${100*yes/350}%"></i><i style="width:${100*abstain/350}%"></i></div>${need?`<small>${need}</small>`:''}`;
+}
+function majorityLab(saved={},expanded=false){
+  const seats=pollChamber(state,sourceBundle);
+  if(!seats||!seats.P1)return '';
+  const parties=bundle.config.parties.filter(p=>p.id!=='P1'&&seats[p.id]>0).sort((a,b)=>seats[b.id]-seats[a.id]);
+  return `<details class="majority-lab" ${expanded?'open':''}><summary>Probar mayorías · tus ${seats.P1} escaños y los socios</summary>
+    <p>Ensaya una investidura con los 350 escaños del mapa. Tú votas sí. Cambia los votos de los demás para ver qué combinación te serviría.</p>
+    <div class="sum-result" role="status" aria-live="polite" aria-atomic="true">${majorityResult(seats,saved)}</div>
+    ${parties.map(p=>`<fieldset><legend>${partyBadge(p.id)} <b>${seats[p.id]}</b></legend>${[['yes','Sí'],['abstain','Abstención'],['no','No']].map(([value,label])=>`<label><input type="radio" name="ensayo-${p.id}" data-sum-party="${p.id}" value="${value}" ${(saved[p.id]||'no')===value?'checked':''}><span>${label}</span></label>`).join('')}</fieldset>`).join('')}
+    <small>El mapa suma la estimación central de cada provincia. El intervalo de la cabecera resume varias simulaciones y puede dejar esa suma fuera. Aquí eliges tú los votos. El resultado depende del recuento, los programas y la relación con cada partido.</small></details>`;
+}
+function readMajority(panel){
+  return Object.fromEntries([...panel.querySelectorAll('[data-sum-party]:checked')].map(input=>[input.dataset.sumParty,input.value]));
+}
+function meetingDialog(chosen){
+  if(state?.phase!=='planning')return;
+  const ids=state.selectedStaff.filter(id=>!state.reservedStaff.includes(id));
+  if(!ids.length)return;
+  const actor=ids.includes(chosen)?chosen:ids.find(id=>ui.plan.staff[id]?.id==='wait')||ids.at(-1);
+  const rows=meetingOptions(state,sourceBundle,ui.plan,actor);
+  const chances=ui.plan.candidate.id==='contrast'||Object.entries(ui.plan.staff).some(([id,t])=>id!==actor&&t.id==='mediate')?[]:callOptions(state,sourceBundle);
+  const options=ids.map(id=>`<button type="button" data-act="meet" data-agent="${id}" aria-pressed="${id===actor}">${esc(staff(id).name)}</button>`).join('');
+  const panel=chosen&&dialog.open?dialog.querySelector('.majority-lab'):null;
+  const trial=panel?readMajority(panel):{};
+  openDialog('¿Con quién hablarías?',`<div class="phone-book"><p>Envía a alguien a negociar mientras haces tu jugada. Mejorar la relación puede facilitar un pacto. Nadie te promete su voto.</p>
+    ${majorityLab(trial,panel?.open)}
+    <div class="call-team">${options}</div>
+    <p class="call-trade">Si cambias la agenda de ${esc(staff(actor).name)}, sustituyes «<b>${esc(teamTaskSummary(ui.plan.staff[actor]))}</b>».</p>
+    <small>«Juntos» suma vuestros escaños en el mapa del sondeo. La mayoría absoluta son 176. El coste incluye toda la jugada.</small>
+    ${rows.map(r=>`<section class="call-party" style="${partyStyle(r.target)}"><div>${partyBadge(r.target)}<strong>${r.total===null?'':`Juntos ≈ ${r.total}`}</strong></div>
+      ${r.check.ok&&chances.find(o=>o.target===r.target&&o.improvesBest)?`<p class="call-change">Con el sondeo y un acuerdo que respeta tus prioridades · ${esc(callLine(chances.find(o=>o.target===r.target)))}</p>`:''}
+      ${r.agenda?`<p>${esc(r.agenda.topicName)} · ${r.agenda.shared?'Coincidís en esta propuesta':'Defendéis propuestas distintas'}</p><p class="call-proposals">${esc(r.agenda.summary)}</p>`:''}
+      <div><small>${r.check.ok?`Relación ${signed(r.effect.before)} → ${signed(r.effect.after)} · Total ${fmt(r.check.cost.budget)} de caja${!r.effect.gain?' · Ya al máximo':''}`:esc(r.check.error?.message||'No hay recursos suficientes.')}</small>
+      <button type="button" data-act="book" data-agent="${actor}" data-target="${r.target}" aria-label="Preparar reunión con ${esc(r.name)}" ${!r.check.ok||!r.effect?.gain?'disabled':''}>Preparar reunión</button></div>
+    </section>`).join('')}</div>`);
+  if(chosen)dialog.querySelector(`[data-agent="${actor}"]`)?.focus({preventScroll:true});
+}
+function tourOptions(){
+  if(state?.phase!=='planning'||state.rulesVersion!=='0.8.5'||ui.plan?.candidate.id!=='visit')return [];
+  const target=ui.plan.candidate.target;
+  const ids=state.selectedStaff.filter(id=>!state.reservedStaff.includes(id));
+  if(!ids.length)return [];
+  return ids.map(actor=>{
+    const current=ui.plan.staff[actor];
+    const ads=['national',target].map(dest=>{
+      const task={id:'advertise',target:dest};
+      const draft={candidate:{...ui.plan.candidate},staff:{...ui.plan.staff,[actor]:task}};
+      return {dest,draft,check:validatePlan(state,draft,sourceBundle),active:current.id===task.id&&current.target===dest};
+    });
+    return {actor,current,ads};
+  });
+}
+function tourDialog(){
+  const rows=tourOptions();if(!rows.length)return;
+  const place=district(ui.plan.candidate.target)?.name;
+  openDialog('Dale alcance a tu visita',`<div class="phone-book tour-options"><p>Estás en ${esc(place)}. Puedes concentrar la publicidad allí o llevar tu mensaje a todo el territorio donde te presentas.</p>
+    <p>La publicidad sustituye una tarea. Cada botón incluye el coste de toda la jugada. Pulsa Jugar para ejecutarla.</p>
+    ${rows.map(r=>`<section class="ad-person"><strong>${esc(staff(r.actor).name)}</strong> · Ahora se ocupa de «${esc(teamTaskSummary(r.current))}»<div>${r.ads.map(a=>`<button type="button" data-act="ad" data-agent="${r.actor}" data-dest="${a.dest}" aria-pressed="${a.active}" ${a.check.ok&&!a.active?'':'disabled'}><b>${a.dest==='national'?'Todo tu ámbito':esc(place)}</b><small>${a.check.ok?`Total ${fmt(a.check.cost.budget)} caja · ${fmt(a.check.cost.energy)} energía`:esc(a.check.error?.message)}</small></button>`).join('')}</div></section>`).join('')}
+    <small>El anuncio local concentra más apoyo en una provincia. El de ámbito general reparte un efecto menor por provincia y cuesta más. Los rivales también juegan.</small></div>`);
 }
 function teamExecutionView(){
   const work=teamWork(state,sourceBundle,{plan:ui.plan});
@@ -525,7 +648,7 @@ function teamExecutionView(){
     }
     const effectCopy=warnedRoutine&&item.id==='prepare'&&effect?.gain>0?`${signed(effect.gain)} ${effect.gain===1?'ficha':'fichas'} de preparación sin uso`:intent?.badge||intent?.outcome;
     return `<li class="team-execution-task" data-team-intent="${id}"><span class="team-execution-icon" aria-hidden="true">${actionIcon(reserved?'outreach':item?.id||'wait')}</span><div><strong>${esc(staff(id)?.name?.split(' ')[0]||id)} · ${esc(reserved?'Ocupado en la noticia':teamTaskSummary(item))}</strong><small class="team-purpose ${warnedRoutine?'team-intent-warning':''}">${esc(reserved?'Su tarea de este turno ya está utilizada.':warnedRoutine?intent.warning:routine?`${routine} · ${fmt(intent.cost.budget)} de caja`:intent.brief||intent.reason)}</small>${meeting?`<small class="meeting-programmes">${esc(meeting.summary)}</small>`:''}${intent&&!routine?`<small>${esc(effectCopy)} · ${fmt(intent.cost.budget)} de caja</small>`:''}${intent?.warning&&!warnedRoutine?`<small class="team-intent-warning">${esc(intent.warning)}</small>`:''}</div></li>`;
-  }).join('')}</ul></details><button type="button" class="text-button" data-act="change-staff">Cambiar tareas</button></div>`;
+  }).join('')}</ul></details><div class="team-tools"><button type="button" class="text-button" data-act="change-staff">Cambiar tareas</button>${state.rulesVersion==='0.8.5'&&ui.plan.candidate.id==='visit'&&Object.keys(ui.plan.staff).length?'<button type="button" class="text-button" data-act="tour">Publicidad</button>':''}${state.rulesVersion==='0.8.5'&&Object.keys(ui.plan.staff).length?'<button type="button" class="text-button" data-act="meet">Hablar de pactos</button>':''}</div></div>`;
 }
 function teamTaskSummary(item){
   if(!item)return '';
@@ -564,6 +687,105 @@ function teamSuggestionView(){
   const editing=active.includes(ui.editingStaff)?ui.editingStaff:active[0];ui.editingStaff=editing;
   return `<div class="team-suggestion"><details class="play-details" data-ui-fold="team" ${ui.folds?.team?'open':''}><summary data-tutorial-target="team">Dirigir al equipo</summary><p class="team-how">Una tarea por persona disponible. Elige a quién dar instrucciones; Jugar ejecuta las tareas y tu jugada.</p>${ui.teamPractice&&ui.tutorial?.enabled?'<p class="team-practice-editor">Prueba: cambia una tarea o destino. Listo vuelve al plan para comparar; todavía no gastas nada.</p>':''}<div class="staff-editor-tabs" role="group" aria-label="Elige a quién dirigir">${state.selectedStaff.map(id=>`<button type="button" data-act="edit-staff" data-staff-actor="${id}" aria-pressed="${editing===id}" ${state.reservedStaff.includes(id)?'disabled':''}><span class="staff-editor-face">${portrait(id,'staff')}</span><span><strong>${esc(staff(id).name.split(' ')[0])}</strong><small>${esc(state.reservedStaff.includes(id)?'Ocupado en la noticia':teamTaskSummary(ui.plan.staff[id]))}</small></span></button>`).join('')}</div>${editing?actionCard(editing):'<p>Los dos colaboradores ya han resuelto la noticia de hoy.</p>'}<div class="team-editor-controls"><button type="button" data-act="review-plan">Listo · revisar mi jugada →</button>${active.length?'<button type="button" class="text-button" data-act="suggest-team">Usar la sugerencia del equipo</button>':''}</div></details>${bridgePreparationView()}</div>`;
 }
+// All alternatives are drafts. Keep the player's previous choice (including
+// edited assignments) until the turn is confirmed or a new campaign loads.
+let undoPlan=null;
+const dailyCache=new WeakMap();
+function dayOptions(){
+  if(state?.phase!=='planning'||state.rulesVersion!=='0.8.5'||state.turn===1)return [];
+  let slot=dailyCache.get(state);
+  if(!slot||slot.reserve!==ui.reserveForPacts){
+    slot={reserve:ui.reserveForPacts,rows:dailyPlans(state,sourceBundle,suggestionOptions({}))};
+    dailyCache.set(state,slot);
+  }
+  return slot.rows;
+}
+function dayQuestion(){
+  const rows=dayOptions();
+  if(!rows.length)return '';
+  return `<button type="button" class="daily-brief" data-act="compare-plans" aria-haspopup="dialog"><span>${esc(dilemma(rows,{party}))}</span><b>Comparar planes →</b></button>`;
+}
+function dayDialog(){
+  const rows=dayOptions();
+  if(!rows.length)return;
+  const h={esc,fmt,district,party,staff,actionIcon,shortAction,teamTaskSummary,partyPortrait};
+  const cards=rows.map(o=>dailyCard(state,sourceBundle,bundle,o,ui.plan,h)).join('');
+  openDialog(dilemma(rows,h),`<div class="daily-meeting">
+    <p><b>${state.parties.P1.budget} de caja · ${state.parties.P1.energy} de energía.</b> El plan sustituye tu jugada y tus tareas. Puedes deshacerlo antes de Jugar.</p>
+    <div class="daily-pair">${cards}</div>
+    <button class="text-button" type="button" data-act="close-dialog">Seguir con mi jugada actual</button>
+  </div>`);
+  dialog.scrollTop=0;
+}
+function takePlan(kind){
+  if(!dialog.open||!dialog.querySelector('.daily-meeting'))return;
+  const choice=dayOptions().find(o=>o.kind===kind);
+  if(!choice||samePlan(ui.plan,choice.plan)||!validatePlan(state,choice.plan,sourceBundle).ok)return;
+  undoPlan={state,snapshot:structuredClone({plan:ui.plan,teamMode:ui.teamMode,planAdvice:ui.planAdvice,
+    province:ui.province,opportunityKind:ui.opportunityKind,teamChangeNotice:ui.teamChangeNotice,
+    folds:ui.folds,editingStaff:ui.editingStaff})};
+  ui.plan=structuredClone(choice.plan);
+  ui.teamMode='manual';ui.teamChangeNotice='';ui.planAdvice='';
+  if(ui.plan.candidate.id==='visit')ui.province=ui.plan.candidate.target;
+  ui.opportunityKind=null;ui.folds.team=false;ui.folds['team-preview']=false;
+  closeDialog();
+  render();
+  dialogReturnFocus=document.getElementById('prepared-plan');
+  reviewDraft('Plan preparado. Puedes editarlo o deshacerlo. Solo Jugar confirma.');
+}
+function reviewDraft(message){
+  const el=document.getElementById('prepared-plan');
+  el?.focus({preventScroll:true});el?.scrollIntoView({block:'center',behavior:'instant'});
+  announce(message);cue('tick');
+}
+function draftContext(){
+  if(state.rulesVersion!=='0.8.5')return '';
+  const undo=undoPlan?.state===state?'<div class="undo-day"><span>Plan editable</span><button type="button" class="text-button" data-act="undo-plan">↶ Recuperar mi jugada anterior</button></div>':'';
+  const future=tomorrow(state,sourceBundle,ui.plan);
+  const warning=future?.warning?`<p class="daily-warning">${esc(future.warning)}</p>`:'';
+  const tasks=Object.values(ui.plan.staff);
+  const local=[...new Set(tasks.filter(t=>t.id==='advertise'&&t.target!=='national'&&t.target!==ui.plan.candidate.target).map(t=>t.target))];
+  const hints=local.map(id=>{
+    const d=duelPreview(state,sourceBundle,id);
+    return d?`<span>Publicidad en ${esc(d.provinceName)} · ${d.kind==='attack'?'ganar':'defender'} el ${d.target}.º frente al ${esc(d.rivalName||'rival')}</span>`:'';
+  });
+  const calls=tasks.filter(t=>t.id==='mediate');
+  if(calls.length&&ui.plan.candidate.id!=='contrast'&&new Set(calls.map(t=>t.target)).size===1){
+    const row=callForecast(state,ui.plan,sourceBundle);
+    if(row){
+      const programme=bundle.config.topics.map((t,i)=>row.offer[i]?t.name+' '+row.offer[i]:null).filter(Boolean).join(' · ');
+      hints.push(`<details><summary>${esc(row.name)} · ${esc(callLine(row))} <small>según el sondeo</small></summary><p>Si se votara con los escaños del mapa, el mismo acuerdo pasaría de ${row.before.yes} síes y ${row.before.no} noes a ${row.after.yes} síes y ${row.after.no} noes tras ${row.count===1?'la reunión':'las dos reuniones'}. ${esc(programme)}. El recuento y los apoyos pueden cambiar.</p></details>`);
+    }
+  }
+  return undo+warning+(hints.some(Boolean)?`<div class="daily-hint">${hints.join('')}</div>`:'');
+}
+function duelPlan(candidate){
+  if(candidate.id!=='visit')return '';
+  const d=duelPreview(state,sourceBundle,candidate.target);
+  if(!d)return '';
+  return `<div class="duel-plan" style="${partyStyle(d.against||'P2')}"><span>${d.kind==='attack'?'Ganar':'Defender'} el ${d.target}.º escaño${d.rivalName?' frente al '+esc(d.rivalName):''}</span><small>Sondeo · ${d.kind==='attack'?`a ${voteCount(d.votes)}`:`${voteCount(d.votes)} de margen`}</small></div>`;
+}
+function marginLine(d){
+  const m=d.margin;
+  if(!m)return '';
+  const votes=voteCount(m.votes);
+  const more=m.kind==='attack';
+  const changed=m.rivalName&&d.rivalName&&m.against!==d.against;
+  const name=!changed&&m.rivalName?' frente al '+esc(m.rivalName):'';
+  const rival=changed?(d.source==='poll'?'Ahora te lo disputas con el ':'Te lo disputaste con el ')+esc(m.rivalName)+'. ':'';
+  if(d.source==='poll')return rival+`${more?(m.votes===1?'Te falta':'Te faltan'):'Lo perderías con'} ${votes}${more?'':' menos'}${name}.`;
+  return rival+`${more?'Con '+votes+' más lo habrías ganado':'Con '+votes+' menos lo habrías perdido'}${name}.`;
+}
+function duelScore(d){
+  if(!d)return '';
+  const title=d.met?(d.kind==='attack'?'Ganas terreno':'Aguantas la presión'):(d.kind==='attack'?'Sigue en juego':'Tu escaño peligra');
+  return `<section class="duel-score ${d.met?'met':''}"><div><small>${d.channel==='ad'?'Publicidad · sondeo':'Sondeo de cierre'} · ${esc(d.provinceName)}</small><strong>${title}</strong><span>Objetivo al salir · ${d.kind==='attack'?'Ganar':'Defender'} el ${d.target}.º escaño${d.rivalName?' frente al '+esc(d.rivalName):''}</span></div><b>${d.before} → ${d.after}<small>${d.after===1?'escaño':'escaños'}</small></b>${d.margin?`<p>${marginLine(d)}</p>`:''}</section>`;
+}
+function duelLedger({revealed=false}={}){
+  const list=finalDuels(state,sourceBundle,{revealed});
+  if(!list.length)return '';
+  return `<details class="duel-ledger" ${revealed?'open':''}><summary>Tus duelos en las urnas · ${list.filter(d=>d.met).length} de ${list.length} conseguidos</summary><p>${list.some(d=>d.channel==='ad')?'El último objetivo de cada provincia, por visita o publicidad, frente al recuento final.':'El objetivo de tu última visita a cada provincia frente al recuento final.'} Los márgenes mantienen fijos los votos del resto.</p>${list.map(d=>`<div class="duel-row ${d.met?'met':''}"><div><b>${esc(d.provinceName)}</b> · ${d.kind==='attack'?'Ganar':'Defender'} el ${d.target}.º${d.rivalName?' frente al '+esc(d.rivalName):''}<small>Turno ${d.turn}${d.channel==='ad'?' · Publicidad':''} · ${d.before} en el sondeo → ${d.after} en las urnas${d.margin?' · '+marginLine(d):''}</small></div><strong>${d.met?'Conseguido':'Se escapó'}</strong></div>`).join('')}</details>`;
+}
 function planningView(){
   ensurePlan();
   const province=district(ui.province)||district(state.focusProvince)||bundle.provinces.districts[0];ui.province=province.id;
@@ -572,7 +794,7 @@ function planningView(){
   const destination=district(candidate.target),preview=actionPreview(state,sourceBundle,candidate,{plan:ui.plan});
   const extraPreview=preview?.yield?.effectivePercent===100?'':previewCopy(preview);
   const cue={visit:`Visitar ${destination?.name||'una provincia'}`,interview:'Hablar en los medios',contrast:`Comparar propuestas con ${party(candidate.target)?.name||'tu rival'}`,fundraise:'Recaudar para la campaña',rest:'Descansar y recuperar energía'}[candidate.id]||'Elige tu jugada';
-  return `<div class="planning-grid map-turn focused-planning"><div class="planning-consequence">${newsOutcomeView(true)}</div><section class="agenda play-agenda" aria-labelledby="phase-heading"><div class="protagonist" style="${partyStyle('P1')}"><button type="button" class="protagonist-face protagonist-scene" data-act="character" data-party="P1" aria-label="Ver mi personaje y programa">${campaignSceneView(candidate)}</button><div><p class="eyebrow" id="agenda-title" tabindex="-1">Tu jugada preparada</p><h1 id="phase-heading" tabindex="-1">${esc(cue)}</h1></div></div>${simpleActions()}${mediaReplyView()}<div class="play-cost" id="prepared-plan" tabindex="-1" role="group" aria-label="Jugada y equipo antes de jugar"><div><strong>${esc(shortAction(candidate))}</strong><span>Coste total con el equipo: <b>${fmt(total.budget)}</b> caja · <b>${fmt(total.energy)}</b> energía</span></div>${candidate.id==='visit'?'<button type="button" class="text-button choose-map-destination" data-act="focus-map">Elegir otra provincia en el mapa ↓</button>':''}${extraPreview?`<p class="selected-preview ${preview?.fundraising?.abuse?'preview-warning':''}">${esc(extraPreview)}</p>`:''}${candidate.id==='rest'&&state.turn===bundle.config.turns?'<p class="team-intent-warning">Es el último turno: ya no habrá otra jugada para aprovechar la energía recuperada.</p>':''}${preparationUseView()}${teamExecutionView()}${teamPracticeView()}${pactReserveView(check,preview)}${!check.ok?`<p class="note warning" id="plan-error">${esc(check.error?.message||'Revisa los recursos de la jugada.')}</p>`:''}<button type="button" class="primary launch-play" data-act="confirm-plan" data-tutorial-target="action" ${check.ok?'':'disabled'} ${!check.ok?'aria-describedby="plan-error"':''}>Jugar el turno ${fmt(state.turn)} →</button>${pactReserveHelpView()}</div></section><section class="paper-card territory-card" aria-labelledby="territory-title"><div class="territory-title"><h2 class="map-phase-title" id="territory-title" tabindex="-1">${currentPresentation()&&candidate.id!=='visit'?'Mapa de campaña':'Elige destino'}</h2><div class="view-switch" aria-label="Vista del territorio"><button type="button" data-view="board" aria-pressed="${!ui.table}">Mapa</button><button type="button" data-view="table" aria-pressed="${ui.table}">Tabla y búsqueda</button></div></div>${currentPresentation()&&candidate.id!=='visit'?'<p class="map-selection-note">Consulta cualquier provincia. Si quieres ir, pulsa Preparar visita.</p>':''}${mapOpportunitiesView()}${mapMissionHint()}${ui.table?territoryTable():territoryBoard()}${provinceContestView(province.id)}<details class="play-details map-insight" data-ui-fold="polls" ${ui.folds?.polls?'open':''}><summary>Mirar sondeos y oportunidades</summary>${shortlistView()}${provinceDetail(province)}${projectionView()}${raceRosterView()}</details></section><aside class="planning-support">${teamSuggestionView()}${featuredRivalView()}${tutorialView()}</aside></div>`;
+  return `<div class="planning-grid map-turn focused-planning"><div class="planning-consequence">${newsOutcomeView(true)}</div><section class="agenda play-agenda" aria-labelledby="phase-heading"><div class="protagonist" style="${partyStyle('P1')}"><button type="button" class="protagonist-face protagonist-scene" data-act="character" data-party="P1" aria-label="Ver mi personaje y programa">${campaignSceneView(candidate)}</button><div><p class="eyebrow" id="agenda-title" tabindex="-1">Tu jugada preparada</p><h1 id="phase-heading" tabindex="-1">${esc(cue)}</h1></div></div>${simpleActions()}${dayQuestion()}${duelPlan(candidate)}${mediaReplyView()}<div class="play-cost" id="prepared-plan" tabindex="-1" role="group" aria-label="Jugada y equipo antes de jugar"><div><strong>${esc(shortAction(candidate))}</strong><span>Coste total con el equipo: <b>${fmt(total.budget)}</b> caja · <b>${fmt(total.energy)}</b> energía</span></div>${candidate.id==='visit'?'<button type="button" class="text-button choose-map-destination" data-act="focus-map">Elegir otra provincia en el mapa ↓</button>':''}${extraPreview?`<p class="selected-preview ${preview?.fundraising?.abuse?'preview-warning':''}">${esc(extraPreview)}</p>`:''}${candidate.id==='rest'&&state.turn===bundle.config.turns?'<p class="team-intent-warning">Es el último turno: ya no habrá otra jugada para aprovechar la energía recuperada.</p>':''}${preparationUseView()}${draftContext()}${teamExecutionView()}${teamPracticeView()}${pactReserveView(check,preview)}${!check.ok?`<p class="note warning" id="plan-error">${esc(check.error?.message||'Revisa los recursos de la jugada.')}</p>`:''}<button type="button" class="primary launch-play" data-act="confirm-plan" data-tutorial-target="action" ${check.ok?'':'disabled'} ${!check.ok?'aria-describedby="plan-error"':''}>Jugar el turno ${fmt(state.turn)} →</button>${pactReserveHelpView()}</div></section><section class="paper-card territory-card" aria-labelledby="territory-title"><div class="territory-title"><h2 class="map-phase-title" id="territory-title" tabindex="-1">${currentPresentation()&&candidate.id!=='visit'?'Mapa de campaña':'Elige destino'}</h2><div class="view-switch" aria-label="Vista del territorio"><button type="button" data-view="board" aria-pressed="${!ui.table}">Mapa</button><button type="button" data-view="table" aria-pressed="${ui.table}">Tabla y búsqueda</button></div></div>${currentPresentation()&&candidate.id!=='visit'?'<p class="map-selection-note">Consulta cualquier provincia. Si quieres ir, pulsa Preparar visita.</p>':''}${mapOpportunitiesView()}${mapMissionHint()}${ui.table?territoryTable():territoryBoard()}${provinceContestView(province.id)}<details class="play-details map-insight" data-ui-fold="polls" ${ui.folds?.polls?'open':''}><summary>Mirar sondeos y oportunidades</summary>${shortlistView()}${provinceDetail(province)}${projectionView()}${raceRosterView()}</details></section><aside class="planning-support">${teamSuggestionView()}${featuredRivalView()}${tutorialView()}</aside></div>`;
 }
 function territoryBoard(){
   const positions=knownPositions(),occupied={};
@@ -605,14 +827,19 @@ function territoryBoard(){
     const visitors=Object.entries(positions).filter(([,location])=>location.provinceId===p.id).map(([id])=>party(id)?.name).join(', ');
     return `<button type="button" class="province-tile province-label ${MAP_CALLOUTS.includes(p.id)?'map-callout':''} ${scope?'':'outside-scope'} ${destination?'visit-target':''}" data-province="${p.id}" tabindex="${selected?0:-1}" ${selected?'data-tutorial-target="province"':''} aria-controls="map-province-${p.id}" aria-pressed="${selected}" aria-label="${esc(p.name)}, ${p.seats} escaños; lidera el sondeo ${esc(party(leader)?.name||'sin información')}${opportunity?'; '+esc(opportunityHint(p.id,opportunity.kind).text):''}${visitors?'; última visita conocida: '+esc(visitors):''}" style="--map-x:${x/10}%;--map-y:${y/6.2}%;--party:${partyColor(leader)};--party-outline:${readableColor(partyColor(leader))}"><span>${esc(TILE_NAMES[p.id]||p.name)}</span><span class="tile-meta"><span>${p.seats} esc.</span><span>${esc(partyShort(leader))}</span></span></button>`;
   }).join('');
+  const adMarkers=new Set(state.rulesVersion==='0.8.5'&&state.phase==='planning'?
+    Object.values(ui.plan?.staff||{}).filter(t=>t.id==='advertise'&&t.target!=='national').map(t=>t.target):[]);
   const markers=opportunities.map(item=>{const [x,y]=TILE_POSITIONS[item.provinceId];return `<span class="map-opportunity-marker ${item.kind}" style="--map-x:${x/10}%;--map-y:${y/6.2}%" aria-hidden="true">${item.kind==='attack'?'+':'◆'}</span>`;}).join('');
-  return `<div class="map-pan-controls"><span>Desliza el mapa para ver toda España.</span><div><button type="button" data-act="map-pan" data-map-direction="west" aria-label="Mostrar el oeste del mapa">← Oeste</button><button type="button" data-act="map-pan" data-map-direction="east" aria-label="Mostrar el este del mapa">Este →</button></div></div><div class="board-wrap" aria-label="Mapa desplazable horizontalmente"><div class="province-board" role="group" aria-label="Mapa de España: 52 circunscripciones seleccionables">${boardBackdrop()}${regions}${route}${labels}${markers}${pins}</div></div>${state.phase==='planning'?'':`<div class="board-legend">${bundle.config.parties.map(p=>partyBadge(p.id)).join('')}</div>`}<details class="board-key"><summary>Cómo leer el mapa</summary><p>Las flechas izquierda y derecha recorren las provincias por orden alfabético. Pulsa Intro para elegir. Si has preparado Visitar, elegir una provincia cambia el destino. Su color y sus iniciales indican quién lidera el sondeo. Tu pin señala dónde estás; la línea, tu viaje. Los rivales muestran su última visita revelada. Las etiquetas externas permiten pulsar los territorios pequeños; Canarias aparece en un recuadro.</p></details><p class="map-credit">Mapa adaptado del IGN · CC BY 4.0 · <a href="credits.html">Fuentes</a></p>`;
+  return `<div class="map-pan-controls"><span>Desliza el mapa para ver toda España.</span><div><button type="button" data-act="map-pan" data-map-direction="west" aria-label="Mostrar el oeste del mapa">← Oeste</button><button type="button" data-act="map-pan" data-map-direction="east" aria-label="Mostrar el este del mapa">Este →</button></div></div><div class="board-wrap" aria-label="Mapa desplazable horizontalmente"><div class="province-board" role="group" aria-label="Mapa de España: 52 circunscripciones seleccionables">${boardBackdrop()}${regions}${route}${labels}${markers}${pins}${[...adMarkers].map(id=>{
+    const pos=TILE_POSITIONS[id];
+    return pos?`<span class="ad-pin" aria-hidden="true" style="--map-x:${pos[0]/10}%;--map-y:${pos[1]/6.2}%">${actionIcon('advertise')}</span>`:'';
+  }).join('')}</div></div>${state.phase==='planning'?'':`<div class="board-legend">${bundle.config.parties.map(p=>partyBadge(p.id)).join('')}</div>`}<details class="board-key"><summary>Cómo leer el mapa</summary><p>Las flechas izquierda y derecha recorren las provincias por orden alfabético. Pulsa Intro para elegir. Si has preparado Visitar, elegir una provincia cambia el destino. Su color y sus iniciales indican quién lidera el sondeo. Tu pin señala dónde estás; la línea, tu viaje. Los rivales muestran su última visita revelada. Las etiquetas externas permiten pulsar los territorios pequeños; Canarias aparece en un recuadro.</p></details><p class="map-credit">Mapa adaptado del IGN · CC BY 4.0 · <a href="credits.html">Fuentes</a></p>`;
 }
 function provinceContestView(provinceId){
   const contest=provinceContest(state,sourceBundle,provinceId);if(!contest)return '';
   const chips=contest.parties.map(p=>`<li class="province-party ${p.present?'':'absent'}" style="${partyStyle(p.id)}">${partyBadge(p.id)}<span class="province-party-poll">${!p.present?'No concurre':p.share?`<strong>≈ ${fmt(Math.round(p.share.center*10)/10)} %</strong><small>${fmt(p.share.low)}–${fmt(p.share.high)} %</small>`:'Sin dato'}</span></li>`).join('');
   const last=contest.lastSeat;
-  const dispute=last?`<div class="province-last-seat"><strong>Último escaño del sondeo</strong><p>${partyBadge(last.holder)} lo tiene.${last.challenger?` ${partyBadge(last.challenger)} está a unos <b>${fmt(last.votesNeeded)}</b> votos más en ${esc(contest.provinceName)}.`:''}</p></div>`:'';
+  const dispute=last?`<div class="province-last-seat"><strong>Último escaño del sondeo</strong><p>${partyBadge(last.holder)} lo tiene.${last.challenger?` ${partyBadge(last.challenger)} está a <b>${voteCount(last.votesNeeded)}</b> en ${esc(contest.provinceName)}.`:''}</p></div>`:'';
   return `<section class="province-contest" aria-labelledby="province-contest-title"><div class="province-contest-heading"><h3 id="province-contest-title">${esc(contest.provinceName)} · los seis partidos</h3><span>${contest.totalSeats} ${contest.totalSeats===1?'escaño':'escaños'}</span></div><ul class="province-party-list">${chips}</ul>${dispute}<p class="province-contest-note">${esc(contest.note)} Los porcentajes son estimaciones de voto.</p></section>`;
 }
 function territoryTable(){const q=ui.search.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();const list=bundle.provinces.districts.filter(p=>p.name.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().includes(q)).sort((a,b)=>ui.sort==='seats'?b.seats-a.seats||a.name.localeCompare(b.name,'es'):ui.sort==='poll'?Number(pollValues(getPoll(b.id)).P1?.center||0)-Number(pollValues(getPoll(a.id)).P1?.center||0):a.name.localeCompare(b.name,'es'));return `<div class="table-controls"><div><label for="province-search">Buscar provincia</label><input id="province-search" data-ui="search" type="search" value="${esc(ui.search)}" placeholder="Nombre de provincia"></div><div><label for="province-sort">Ordenar por</label><select id="province-sort" data-ui="sort"><option value="name" ${ui.sort==='name'?'selected':''}>Nombre</option><option value="seats" ${ui.sort==='seats'?'selected':''}>Escaños</option><option value="poll" ${ui.sort==='poll'?'selected':''}>Sondeo propio</option></select></div></div><div class="table-wrap territory-table"><table class="data-table"><caption>Sondeos estimados. ${list.length} provincias visibles.</caption><thead><tr><th scope="col">Provincia</th><th class="numeric" scope="col">Escaños</th><th scope="col">${esc(party('P1')?.name)}</th><th scope="col">Oportunidad propia</th><th scope="col">Lidera</th></tr></thead><tbody>${list.length?list.map(p=>`<tr class="${ui.province===p.id?'selected-row':''}"><td><button type="button" class="table-province" data-province="${p.id}" ${ui.province===p.id?'data-tutorial-target="province"':''} aria-label="${esc(p.name)}. ${esc(opportunityHint(p.id).text)}" aria-pressed="${ui.province===p.id}">${esc(p.name)}</button></td><td class="numeric">${p.seats}</td><td>${canCampaignHere(bundle,p.id)?pollBand(pollValues(getPoll(p.id)).P1):'Fuera de tu ámbito'}</td><td class="table-opportunity">${esc(opportunityHint(p.id).text)}</td><td>${partyBadge(pollLeader(getPoll(p.id)),true)}</td></tr>`).join(''):'<tr><td colspan="5">No hay provincias con ese nombre.</td></tr>'}</tbody></table></div>`;}
@@ -637,10 +864,11 @@ function dialogueProgressView(id){
 function mapMissionHint(){
   const id=ui.province;
   const province=district(id);if(!province)return '';
-  const hint=opportunityHint(id,ui.opportunityKind);
-  return `<div class="map-mission" tabindex="-1">${actionIcon('visit')}<div><strong>${esc(province.name)} · ${province.seats} ${province.seats===1?'escaño':'escaños'}</strong><span>${esc(hint.text)}</span>${localTeamFootprint(id)}${state.phase==='planning'&&ui.plan.candidate.id!=='visit'&&canCampaignHere(bundle,id)?`<button type="button" class="text-button" data-act="visit-selected" ${visitAvailability(id).ok?'':'disabled'}>${visitAvailability(id).ok?'Preparar visita a '+esc(province.name):'Visita sin recursos'}</button>`:''}</div></div>`;
+  const duel=duelPreview(state,sourceBundle,id);
+  const hint=opportunityHint(id,duel?.kind??ui.opportunityKind);
+  return `<div class="map-mission" tabindex="-1">${actionIcon('visit')}<div><strong>${esc(province.name)} · ${province.seats} ${province.seats===1?'escaño':'escaños'}</strong><span>${duel?`El sondeo te da ${duel.before} ${duel.before===1?'escaño':'escaños'}. ${duel.kind==='attack'?'Necesitarías':'Perderías uno con'} ${voteCount(duel.votes)} ${duel.kind==='attack'?'más para ganar otro':'menos'}.`:esc(hint.text)}</span>${localTeamFootprint(id)}${state.phase==='planning'&&ui.plan.candidate.id!=='visit'&&canCampaignHere(bundle,id)?`<button type="button" class="text-button" data-act="visit-selected" ${visitAvailability(id).ok?'':'disabled'}>${visitAvailability(id).ok?'Preparar visita a '+esc(province.name):'Visita sin recursos'}</button>`:''}</div></div>`;
 }
-function provinceDetail(p){const poll=getPoll(p.id);const values=pollValues(poll);const org=state.parties.P1.organization?.[p.id]||0;const last=poll?.lastSeat;const issue=poll?.issue;const issueTopic=issue?topic(issue.topicId):null;const position=issueTopic?.poles?.find(x=>Number(x.id)===Number(issue.position));return `<div class="province-detail"><div class="detail-heading"><h3>${esc(p.name)}</h3><span class="badge">${p.seats} ${p.seats===1?'escaño':'escaños'}</span></div><div class="poll-list">${eligibleParties(p.id).map(x=>`<div class="poll-item">${partyBadge(x.id)}<span class="poll-band">${pollBand(values[x.id])}</span></div>`).join('')}</div>${issueTopic?`<p class="issue-focus"><strong>En primer plano: ${esc(issueTopic.name)}</strong>${esc(position?.label||'Prioridad de esta campaña')}${issue.salience!==undefined?` · importancia ${esc(issue.salience)}`:''}</p>`:''}<p class="poll-caption">Organización propia: ${org} / ${bundle.config.resources.organization.max} · ${poll?.researched?'Información contrastada este turno':'Intervalos del sondeo disponible'}.</p>${playerOpportunityView(poll)}${last?`<div class="seat-challenge"><strong>El último escaño está en disputa.</strong><p>${esc(party(last.holder)?.name||last.holder)} lo conserva por ahora. ${esc(party(last.challenger)?.name||last.challenger)} está a unos ${fmt(last.votesNeeded)} votos en esta estimación.</p><small>Estimación del sondeo; el recuento puede cambiarla.</small></div>`:''}${canCampaignHere(bundle,p.id)?'<button type="button" class="text-button" data-act="visit-selected">Programar visita aquí →</button>':''}</div>`;}
+function provinceDetail(p){const poll=getPoll(p.id);const values=pollValues(poll);const org=state.parties.P1.organization?.[p.id]||0;const last=poll?.lastSeat;const issue=poll?.issue;const issueTopic=issue?topic(issue.topicId):null;const position=issueTopic?.poles?.find(x=>Number(x.id)===Number(issue.position));return `<div class="province-detail"><div class="detail-heading"><h3>${esc(p.name)}</h3><span class="badge">${p.seats} ${p.seats===1?'escaño':'escaños'}</span></div><div class="poll-list">${eligibleParties(p.id).map(x=>`<div class="poll-item">${partyBadge(x.id)}<span class="poll-band">${pollBand(values[x.id])}</span></div>`).join('')}</div>${issueTopic?`<p class="issue-focus"><strong>En primer plano: ${esc(issueTopic.name)}</strong>${esc(position?.label||'Prioridad de esta campaña')}${issue.salience!==undefined?` · importancia ${esc(issue.salience)}`:''}</p>`:''}<p class="poll-caption">Organización propia: ${org} / ${bundle.config.resources.organization.max} · ${poll?.researched?'Información contrastada este turno':'Intervalos del sondeo disponible'}.</p>${playerOpportunityView(poll)}${last?`<div class="seat-challenge"><strong>El último escaño está en disputa.</strong><p>${esc(party(last.holder)?.name||last.holder)} lo conserva por ahora. ${esc(party(last.challenger)?.name||last.challenger)} está a ${voteCount(last.votesNeeded)} en esta estimación.</p><small>Estimación del sondeo; el recuento puede cambiarla.</small></div>`:''}${canCampaignHere(bundle,p.id)?'<button type="button" class="text-button" data-act="visit-selected">Programar visita aquí →</button>':''}</div>`;}
 function projectionView(){const poll=state.publishedPolls?.P1;const rows=campaignRanking(poll,bundle.config.parties);return `<div class="national-poll"><div class="card-header"><h3>La carrera hacia el Congreso</h3><button type="button" class="text-button" data-act="rivals">Conocer a los rivales</button></div><ol class="race-ranking">${rows.map(row=>`<li class="${row.partyId==='P1'?'player-row':''}"><span class="race-position" aria-label="Posición ${row.rank}">${row.rank}</span>${partyBadge(row.partyId)}<div class="race-score"><strong>${row.projection?`${fmt(row.projection.min)}–${fmt(row.projection.max)} esc.`:'Sin proyección'}</strong><small>${row.national?pollBand(row.national):'Sin sondeo nacional'}</small></div></li>`).join('')}</ol><p class="poll-caption">Orden por la mediana de escaños del sondeo. Las bandas pueden solaparse: el liderazgo estimado puede cambiar. <button type="button" class="text-button" data-act="calculation">Cómo se calcula</button></p></div>`;}
 function actionDefinition(actor,id){return (actor==='candidate'?bundle.config.candidateActions:bundle.config.staffActions).find(a=>a.id===id);}
 function plannedReadiness(){return teamWork(state,sourceBundle,{plan:ui.plan}).preparation.proposed;}
@@ -744,6 +972,10 @@ function turnActionImpactView(summary){
   }else if(candidate?.actionId==='rest'||candidate?.actionId==='fundraise'){
     caption=candidate.actionId==='fundraise'?'La recaudación no añadió caja.':'El descanso no añadió energía.';
   }
+  if(state.rulesVersion==='0.8.5'&&candidate?.actionId==='contrast'){
+    const result=replyOutcome(candidate);
+    if(result)note=result+(reward?.stat==='modelImpact'?' Impacto estimado antes de la respuesta rival.':'');
+  }
   if(candidate?.actionId==='fundraise'&&reward&&reward.stat!=='budget')note='La recaudación no añadió caja.';
   for(const change of candidate?.changes||[]){
     if(!change.delta||change.stat===reward?.stat)continue;
@@ -751,6 +983,39 @@ function turnActionImpactView(summary){
     if(change.stat==='reputation')note+=` Reputación ${signed(change.delta)}.`;
   }
   return `<div class="play-reward turn-direct-result ${delta<0?'negative':delta>0?'positive':'neutral'} ${reward?.stat==='modelImpact'?'own-action-impact':''}" role="status" tabindex="-1" data-tutorial-target="consequence"><strong>${esc(value)}</strong><span>${esc(caption)}</span>${note?`<small>${esc(note)}</small>`:''}</div>`;
+}
+function energyClose(){
+  const resource=bundle.config.resources.energy;
+  const changes=(state.lastTransition?.entries||[]).flatMap(e=>e.changes||[]).filter(c=>c.target==='P1'&&c.stat==='energy');
+  const end=state.parties.P1.energy;
+  const spent=changes.reduce((total,c)=>total+Math.min(0,c.delta),0);
+  const added=changes.reduce((total,c)=>total+Math.max(0,c.delta),0);
+  const recharge=Number(resource.recovery||0);
+  const net=spent+added;
+  const start=ui.lastEnergy??(end<resource.max?end-recharge-net:null);
+  const gain=start===null?null:end-start-net;
+  if(gain===null||gain<0||gain>recharge)return `<p class="energy-close">Energía al cierre <b>${end}/${resource.max}</b> · recuperación de hasta ${recharge}</p>`;
+  return `<p class="energy-close">Energía <b>${start} → ${end}</b> · ${spent?`${signed(spent)} por la jugada · `:''}${added?`${signed(added)} por descanso · `:''}${signed(gain)} al cierre${end===resource.max?' (máximo)':''}</p>`;
+}
+function pollClosing(action,poll){
+  const duels=turnDuels(state,sourceBundle);
+  const local=duels.map(d=>duelScore(d)).join('');
+  const national=['interview','contrast'].includes(action);
+  const ad=state.commandLog.at(-1)?.plan?.staff;
+  const broadcast=Object.values(ad||{}).some(t=>t.id==='advertise'&&t.target==='national');
+  const swing=national||broadcast?turnSwing(state,sourceBundle):null;
+  if(!duels.length&&!swing)return national||action==='visit'?poll:'';
+  const visited=duels.find(d=>!d.channel);
+  const detail=visited?`<details class="duel-poll"><summary>Ver la variación del voto en ${esc(visited.provinceName)}</summary>${turnPollReward(turnPulse(state,sourceBundle,{provinceId:visited.provinceId}))}</details>`:'';
+  let score='';
+  if(swing){
+    const {gain,loss,before,after,delta}=swing;
+    const title=delta===0?'Sin cambio neto':`${delta>0?'Subes':'Bajas'} ${Math.abs(delta)} ${Math.abs(delta)===1?'escaño':'escaños'}`;
+    const changes=[...gain,...loss];
+    const sample=[gain[0],loss[0]].filter(Boolean).map(d=>esc(d.name)+' '+signed(d.delta)).join(' · ');
+    score=`<section class="duel-score national-swing ${delta>0?'met':''}"><div><small>Sondeo · suma del mapa</small><strong>${title}</strong><span>${sample||'Mismo reparto en todas tus provincias'}</span></div><b>${before} → ${after}<small>escaños estimados</small></b></section>${changes.length?`<details class="duel-poll swing-districts"><summary>${gain.length} al alza · ${loss.length} a la baja</summary>${changes.map(d=>`<span>${esc(d.name)} <b>${d.before} → ${d.after}</b></span>`).join('')}</details>`:''}`;
+  }
+  return local+detail+score+`<p class="debrief-poll-note">Estimación tras las jugadas de todos. ${swing?'El mapa suma provincias y puede quedar fuera del intervalo nacional.':'El recuento puede cambiarla.'}</p>`;
 }
 function debriefView(){
   const transition=state.lastTransition||{}, summary=turnSummary(state,sourceBundle);
@@ -767,12 +1032,23 @@ function debriefView(){
   const teamLabels=summary.team.filter(entry=>entry.actionId!=='wait').map(entry=>shortAction(entry,entry.actorId));
   const teamLabel=teamLabels.length?teamLabels.join(' · '):'Ver tareas';
   const poll=pulse?`${turnPollReward(pulse)}<p class="debrief-poll-note">El sondeo incluye a todas las candidaturas y tiene margen de error.</p>`:'';
+  const closing=pollClosing(action,poll);
+  const forecast=closingCall(state,sourceBundle);
+  const reaction=forecast?`<details class="call-review"><summary>${esc(party(forecast.target).name)} · ${({yes:'votaría sí',no:'votaría no',abstain:'se abstendría'})[forecast.vote]} con el acuerdo ensayado</summary>
+      <p>${esc(bundle.config.topics.map((t,i)=>forecast.offer[i]?t.name+' '+forecast.offer[i]:null).filter(Boolean).join(' · '))}</p>
+      <p>Según el sondeo de cierre, ${forecast.tally.yes} síes, ${forecast.tally.no} noes y ${forecast.tally.abstain} abstenciones. El partido no ha comprometido su voto.</p></details>`:'';
+  const meetings=summary.team.filter(e=>e.actionId==='mediate'||e.actionId==='advertise').map(e=>{
+    if(e.actionId==='advertise'&&e.target!=='national'&&turnDuels(state,sourceBundle).some(d=>d.channel==='ad'&&d.provinceId===e.target))return '';
+    if(e.actionId==='advertise')return `<p class="call-summary">${esc(staff(e.actorId)?.name)} lanzó publicidad ${e.target==='national'?'en todo tu ámbito':'en '+esc(district(e.target)?.name)}.</p>`;
+    const change=e.changes?.find(x=>x.stat==='relation'&&x.target===e.target);
+    return `<p class="call-summary">${esc(staff(e.actorId)?.name)} habló con el ${esc(party(e.target)?.name)}. ${change?`Relación ${signed(change.delta)}.`:''}</p>`;
+  }).join('');
   const electoral=['visit','interview','contrast'].includes(action);
   return `<div class="planning-grid map-turn debrief-grid turn-result-layout">
     <section class="agenda debrief-agenda" aria-labelledby="phase-heading">
       <div class="protagonist" style="${partyStyle('P1')}"><button type="button" class="protagonist-face protagonist-scene" data-act="character" data-party="P1" aria-label="Ver mi personaje y programa">${campaignSceneView(summary.candidate,{reward:true,delta:summary.reward?.delta||0})}</button><div><small>Tu jugada · turno ${fmt(state.turn)}</small><h1 id="phase-heading" tabindex="-1">${esc(title)}</h1></div></div>
-      ${turnActionImpactView(summary)}${electoral?poll:''}
-      ${rivalNews()}<button type="button" class="primary launch-play debrief-next" data-command="CONTINUE">${next} →</button>
+      ${turnActionImpactView(summary)}${closing}
+      ${energyClose()}${meetings}${reaction}${rivalNews()}<button type="button" class="primary launch-play debrief-next" data-command="CONTINUE">${next} →</button>
       ${tutorialView()}${teamPracticeResultView()}
       <details class="play-details turn-team-report"><summary>Tu equipo <small>${esc(teamLabel)}</small></summary>${teamOutcomeView(summary)}${staffMemoryView()}</details>
       ${!electoral&&poll?`<details class="play-details"><summary>Cómo va el sondeo en ${esc(pulse.provinceName)}</summary>${poll}</details>`:''}
@@ -852,6 +1128,7 @@ function electionAdvance(skip) {
   const stages = electionRevealSteps(state, sourceBundle);
   const index = skip ? stages.length : Math.min(stages.length, (ui.revealIndex || 0) + 1);
   ui.revealIndex = index;
+  cue(index===stages.length?'ending':'advance');
   render(true);
   document.getElementById('phase-heading')?.scrollIntoView({block: 'nearest', behavior: 'instant'});
   const partial = stages[index]?.partial;
@@ -889,7 +1166,7 @@ function electionSummaryView() {
       <aside class="paper-card"><p class="eyebrow">${esc(party('P1')?.name)}</p><h2>Tu lugar en el Congreso</h2>
         <div class="winner-card"><strong>${fmt(player)}</strong><p class="muted">${player === 1 ? 'escaño para tu candidatura' : 'escaños para tu candidatura'}</p>
           <p>${player >= 176 ? 'Puedes alcanzar la primera mayoría con tus propios escaños.' : `La mayoría absoluta está a ${176 - player} ${player === 175 ? 'escaño' : 'escaños'}. En la segunda votación basta con más síes que noes.`}</p></div>
-        ${proposalOrderView()}
+        ${duelLedger({revealed:true})}${proposalOrderView()}
         <hr class="separator"><h3>El recuento completo</h3>
         <div class="turn-counts"><div><strong>${fmt(national.castVotes)}</strong><small>votos emitidos</small></div>
         <div><strong>${fmt(national.abstentions)}</strong><small>abstenciones</small></div>
@@ -900,7 +1177,34 @@ function electionSummaryView() {
     </div><details class="paper-card election-detail"><summary>Ver votos y escaños por circunscripción</summary>${electionDistrictTable(result)}</details>`;
 }
 function electionDistrictTable(result){return `<div class="table-wrap"><table class="data-table"><caption>Votos de candidatura y escaños confirmados. Cada casilla indica votos · escaños.</caption><thead><tr><th scope="col">Circunscripción</th><th scope="col" class="numeric">Esc.</th>${bundle.config.parties.map(p=>`<th scope="col" class="numeric"><abbr title="${esc(p.name)}">${esc(partyShort(p.id))}</abbr></th>`).join('')}<th scope="col" class="numeric">Blanco</th><th scope="col" class="numeric">Nulos</th></tr></thead><tbody>${[...bundle.provinces.districts].sort((a,b)=>a.name.localeCompare(b.name,'es')).map(p=>{const r=result.districts[p.id];return `<tr><td>${esc(p.name)}</td><td class="numeric">${p.seats}</td>${bundle.config.parties.map(x=>`<td class="numeric">${r.partyVotes[x.id]===undefined?'—':`${fmt(r.partyVotes[x.id])} · <strong>${fmt(r.seatsByParty[x.id])}</strong>`}</td>`).join('')}<td class="numeric">${fmt(r.blankVotes)}</td><td class="numeric">${fmt(r.invalidVotes)}</td></tr>`;}).join('')}</tbody></table></div>`;}
-function defaultOffer(){return bundle.config.topics.map(t=>state.commitments.includes(t.id)?2:1);}
+let rehearsal=null;
+function bargain(command,move){
+  if(command==='bargain'){
+    if(!bargaining(state,sourceBundle,ui.offer))return;
+    rehearsal={state,stack:[[...ui.offer]]};
+  }else if(!dialog.open||!dialog.querySelector('.bargain')||rehearsal?.state!==state)return;
+  const stack=rehearsal.stack;
+  if(command==='bargain-back'&&stack.length>1)stack.pop();
+  if(command==='bargain-move'){
+    const selected=bargaining(state,sourceBundle,stack.at(-1))?.moves.find(o=>o.from+'-'+o.to===move);
+    if(!selected)return;
+    stack.push(selected.offer);
+    if(stack.length>64)stack.shift();
+  }
+  const trial=bargaining(state,sourceBundle,stack.at(-1));
+  if(!trial)return;
+  if(command==='bargain-use'){
+    ui.offer=[...trial.current.offer];closeDialog();render();
+    dialogReturnFocus=document.querySelector('[data-act=propose]');
+    dialogReturnFocus?.focus({preventScroll:true});
+    document.querySelector('.pact-confirmation')?.scrollIntoView({block:'center',behavior:'instant'});
+    announce('Borrador preparado. Comprueba los apoyos antes de presentar la propuesta.');
+    return;
+  }
+  openDialog('Negocia punto a punto',bargainView(trial,bundle,stack.length>1,{esc,fmt}));
+  dialog.scrollTop=0;dialog.querySelector('.bargain-score')?.focus({preventScroll:true});
+  cue('tick');
+}
 function programmeView(offer,editing=false){
   const proposer=state.negotiation.proponent,meta=party(proposer),priorities=proposer==='P1'?state.commitments:meta.defaultCommitments;
   return `${bundle.config.topics.map((t,i)=>{
@@ -941,7 +1245,7 @@ function tutorialView(){
   const count=initialComplete?'Primer turno · listo':view.id==='recount'?'Noche electoral':view.id==='pact'?'Pactos':state.phase==='event'?'Primero, la noticia':`Guía del turno · ${index} / 4`;
   return `<section class="tutorial-coach" aria-labelledby="tutorial-title"><div><span class="tutorial-count">${esc(count)}</span><h3 id="tutorial-title" tabindex="-1">${esc(view.title)}</h3></div>${guideLevelButtons(ui.guideLevel,'tutorial-level')}<p>${esc(view.body)}</p>${view.more?.length?`<ul class="tutorial-more">${view.more.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}${advanced&&view.teamTips?`<details class="tutorial-team-tips"><summary>¿Para qué sirve cada tarea?</summary><ul>${view.teamTips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></details>`:''}<div class="tutorial-controls"><button type="button" data-act="help">${advanced?'Ver acciones y parámetros':'Entender las cuatro jugadas'}</button>${advanced&&view.teamTips?'<button type="button" data-act="tutorial-team">Probar una tarea (opcional)</button>':''}<button type="button" data-act="tutorial-focus">Ir al control</button>${!initialComplete&&view.id!=='recount'?`<button type="button" data-act="tutorial-next" ${view.canAdvance?'':'disabled'}>${index===TUTORIAL_STEP_IDS.length?'Terminar guía':'Siguiente'}</button>`:''}<button type="button" class="text-button" data-act="tutorial-skip">Ocultar guía</button></div></section>`;
 }
-function rememberTutorial(){saveTutorialProgress(ui.tutorial);}
+function rememberTutorial(){if(!challenge)saveTutorialProgress(ui.tutorial);}
 function focusTutorialControl(){
   const view=tutorialPresentation();if(!view)return;
   let targets=[...document.querySelectorAll(view.targetSelector)].filter(el=>el.getClientRects().length);
@@ -1008,9 +1312,121 @@ function closingCastView(vote){
   return `<div class="closing-cast" aria-label="El voto de cada partido">${bundle.config.parties.filter(p=>state.electionResult.national.seatsByParty[p.id]>0).map(p=>`<div class="closing-party" style="${partyStyle(p.id)}"><span class="closing-face">${partyPortrait(p.id)}</span><strong>${esc(p.short||p.name)}</strong><span class="closing-vote vote-${vote.votes[p.id]}">${esc(voteLabels[vote.votes[p.id]])}</span></div>`).join('')}</div>`;
 }
 function previewBody(p){const totals=p.totals;return `<div class="vote-totals"><div><strong>${fmt(totals.yes)}</strong><small>Síes</small></div><div><strong>${fmt(totals.no)}</strong><small>Noes</small></div><div><strong>${fmt(totals.abstain)}</strong><small>Abstenciones</small></div></div><div class="vote-bar" aria-hidden="true"><span class="yes" style="width:${Number(totals.yes)/350*100}%"></span><span class="no" style="width:${Number(totals.no)/350*100}%"></span><span class="abstain" style="width:${Number(totals.abstain)/350*100}%"></span></div><p class="note section-gap">${p.ballot===2?totals.yes>totals.no?'La propuesta reúne más síes que noes.':totals.yes===totals.no?'Hay empate. La segunda votación exige más síes que noes.':`Los noes superan a los síes en ${fmt(totals.no-totals.yes)}. Necesitas que cambie ese balance.`:totals.yes>=176?'La propuesta reúne mayoría absoluta.':`Faltan ${Math.max(0,176-totals.yes)} síes para alcanzar la mayoría absoluta.`}</p><div class="section-gap">${bundle.config.parties.map(x=>`<details class="vote-party"><summary>${partyBadge(x.id)}<span class="vote-chip">${voteLabels[p.votes[x.id]]||'—'} · ${fmt(electionResult()?.national.seatsByParty[x.id])}</span></summary><p>${esc(p.details?.[x.id]?.reason||'El voto depende de la propuesta y las relaciones de esta partida.')}</p></details>`).join('')}</div>`;}
+function routeControl(cover){
+  const original=pactTrial?.original||state;
+  const paths=campaignForks(original);
+  if(!paths.length)return '';
+  const trial=!!pactTrial?.fromTurn;
+  const delta=trial?cover.seats-pactTrial.cover.seats:0;
+  const diffVotes=trial?state.electionResult.national.votesByParty.P1-original.electionResult.national.votesByParty.P1:0;
+  const seatLine=delta?`${signed(delta)} ${Math.abs(delta)===1?'escaño':'escaños'}`:'Conservas tus '+fmt(cover.seats)+' '+(cover.seats===1?'escaño':'escaños');
+  const voteLine=diffVotes?`${signed(diffVotes)} ${Math.abs(diffVotes)===1?'voto':'votos'}`:'Los mismos votos';
+  const options=paths.map(f=>`<option value="${f.turn}" ${(trial?f.turn===pactTrial.fromTurn:f.debate)?'selected':''}>${f.turn} · ${esc(f.title)} — ${esc(shortAction(f.action))}</option>`).join('');
+  return `<section class="fork-box">
+    ${trial?`<div class="fork-score"><strong>${seatLine}</strong><span>${voteLine} · ${esc(cover.result)}</span></div>`:''}
+    <h2>¿Y si hubieras decidido otra cosa?</h2>
+    <label for="fork-turn">Repite desde un turno de tu primera campaña</label>
+    <div><select id="fork-turn">${options}</select><button type="button" class="primary" data-act="fork">Volver a jugar →</button></div>
+    <p>Conservas tus decisiones anteriores a ese turno. Tu primer final queda a salvo.</p>
+    ${!pactTrial&&!challenge&&lastMeetings(original).length?`<button type="button" class="meeting-test" data-act="test-meeting" aria-haspopup="dialog">¿Qué reunión cambió los apoyos? →</button>`:''}
+  </section>`;
+}
+async function testMeeting(){
+  if(state?.phase!=='ending'||pactTrial||challenge||!lastMeetings(state).length)return;
+  const result=endingEdition;
+  openDialog('¿Y si no hubieras llamado?', '<p role="status">Repitiendo la campaña sin la última reunión con cada partido…</p>');
+  dialog.scrollTop=0;
+  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+  const active=()=>dialog.open&&dialog.querySelector('#dialog-title')?.textContent==='¿Y si no hubieras llamado?'&&result===endingEdition&&state===result.state;
+  if(!active())return;
+  try{
+    const rows=result.calls??=checkMeetings(state,sourceBundle);
+    if(!rows.length)throw new Error();
+    const label={yes:'sí',no:'no',abstain:'abstención'};
+    const totals=t=>`${t.yes} síes · ${t.no} noes · ${t.abstain} abstenciones`;
+    const rank=t=>t.yes>=176?'Mayoría en primera':t.yes>t.no?'Mayoría en segunda':'Sin mayoría';
+    const {offer,before}=rows[0];
+    const topic=bundle.config.topics.map((t,i)=>offer[i]?t.name+' '+offer[i]:null).filter(Boolean).join(' · ');
+    const cards=rows.map(r=>`<article>
+      <small>Turno ${r.turn} · ${esc(staff(r.actor).name)}</small>
+      <h3>Sin la reunión con el ${esc(party(r.target).name.replace(/^Partido /,''))}</h3>
+      <p>${r.withVote!==r.withoutVote?`${r.seats} ${r.seats===1?'escaño':'escaños'} · ${label[r.withVote]} → ${label[r.withoutVote]}`:`Mantiene su voto (${label[r.withVote]}).`}</p>
+      <strong>${r.changed?rank(r.after):'Mismo resultado · '+rank(r.after).toLowerCase()}</strong>
+      <span>${totals(r.after)}</span>
+      <button type="button" data-act="fork-meeting" data-turn="${r.turn}">Repetir el turno ${r.turn} →</button>
+    </article>`).join('');
+    openDialog('¿Y si no hubieras llamado?',`<section class="meeting-report">
+      <p>Tomamos tu último programa y calculamos sus apoyos al empezar tu negociación, antes de las contraofertas. En cada prueba quitamos una sola reunión.</p>
+      <div><small>Con todas tus reuniones · ${esc(topic)}</small>
+        <strong>${rank(before)}</strong><span>${totals(before)}</span></div>
+      ${cards}
+      <p>Solo se muestran pruebas con el mismo recuento. Puedes repetir el turno sin perder tu primer final.</p>
+    </section>`);
+  }catch{
+    if(active())openDialog('No se puede aislar esa reunión','<p>Elige un turno en la portada final para probar otra jugada. Tu partida sigue intacta.</p>');
+  }
+}
+async function tryAnotherRoute(button,requestedTurn){
+  if(state?.phase!=='ending')return;
+  const fromTurn=requestedTurn??Number(document.getElementById('fork-turn')?.value);
+  const old=state,original=pactTrial?.original||state,cover=pactTrial?.cover||endingEdition.cover;
+  button.disabled=true;button.textContent='Volviendo…';
+  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+  if(state!==old||!button.isConnected)return;
+  try{
+    const branch=replayUntil(original,sourceBundle,fromTurn,recordVisit);
+    clearTimeout(toastTimer);toast.hidden=true;
+    pactTrial={original,cover,fromTurn};
+    state=branch;resetCampaignView(state);cue('begin');render(true);
+    window.scrollTo({top:0,behavior:'instant'});
+    announce(`Vuelves al turno ${fromTurn}. Tu primer final sigue disponible.`);
+  }catch(error){
+    button.disabled=false;button.textContent='Volver a jugar →';
+    toastMessage(error.message||'No se ha podido abrir este turno.',true);
+  }
+}
+async function openChallenge(button){
+  if(ui.screen!=='home'||challenge)return;
+  button.disabled=true;
+  const content=button.innerHTML;
+  button.textContent='Abriendo el Congreso…';
+  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+  if(!button.isConnected||ui.screen!=='home')return;
+  try{
+    const opening=challengeTable(sourceBundle);
+    challenge={state,saved:ui.saved,notice:ui.storageNotice,tutorial:ui.tutorial};
+    state=opening;
+    resetCampaignView(state);
+    ui.screen='game';ui.saved=false;ui.storageNotice='';ui.tutorial=null;
+    clearTimeout(toastTimer);toast.hidden=true;
+    cue('begin');render(true);
+    window.scrollTo({top:0,behavior:'instant'});
+    announce('Reto de investidura. Tienes 132 escaños. Intenta presidir el Gobierno.');
+  }catch(error){
+    if(challenge)exitChallenge();
+    button.disabled=false;button.innerHTML=content;
+    toastMessage(error.message||'No se pudo abrir el reto.',true);
+  }
+}
+function exitChallenge(){
+  if(!challenge)return;
+  state=challenge.state;
+  ui.saved=challenge.saved;ui.storageNotice=challenge.notice;ui.tutorial=challenge.tutorial;
+  ui.screen='home';pactTrial=null;challenge=null;
+  resetCampaignView(state);
+}
+function challengeBanner(){
+  if(!challenge)return '';
+  const opening=!pactTrial&&state.phase==='negotiation'&&state.negotiation.index===0&&state.negotiation.stage==='offer';
+  return `<aside class="pact-trial challenge-banner"><div><strong>Reto exprés · 132 escaños</strong>
+    ${opening?'<p>Prometiste vivienda y servicios. Te faltan 44 escaños para la mayoría absoluta. ¿Qué estás dispuesto a ceder para gobernar?</p>':''}
+    <small>Tu partida queda a salvo. Puedes salir cuando quieras.</small></div>
+    <button type="button" data-act="home">Salir del reto</button></aside>`;
+}
 function trialBanner(){
   if(!pactTrial) return '';
   const original=pactTrial.cover;
+  if(pactTrial.fromTurn)return `<aside class="pact-trial route-trial" aria-label="Otra campaña"><div><strong>Otra ruta desde el turno ${pactTrial.fromTurn} · Primer final, ${fmt(original.seats)} escaños</strong><p>Tu primer final fue «${esc(original.result)}». Esta ruta es temporal. Pulsa Guardar si quieres conservarla.</p></div><button type="button" data-act="original-ending">Volver a mi primer final</button></aside>`;
   return `<aside class="pact-trial" aria-label="Otra investidura"><div><strong>Otra investidura · ${fmt(original.seats)} escaños</strong><p>Tu primer final fue «${esc(original.result)}». ${esc(original.ballot)}</p></div><button type="button" data-act="original-ending">Volver a mi primer final</button></aside>`;
 }
 function leavePactTrial(){
@@ -1030,8 +1446,9 @@ async function tryAnotherPact(button){
   await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
   if(state!==clickedState||!button.isConnected) return;
   try {
-    const opening=pactTrial?.opening||firstPactTable(original,sourceBundle);
-    pactTrial={original,opening,cover};
+    const opening=pactTrial?.opening||firstPactTable(clickedState,sourceBundle);
+    clearTimeout(toastTimer);toast.hidden=true;
+    pactTrial={original,opening,cover,fromTurn:pactTrial?.fromTurn};
     state=opening;
     resetCampaignView(state);
     render(true);
@@ -1061,7 +1478,8 @@ function endingView(){
       <div class="edition-score"><p><strong>${fmt(cover.seats)}</strong> ${cover.seats===1?'escaño':'escaños'}</p><div><small>${cover.objective.achieved?'Reto conseguido':'Reto sin alcanzar'}</small><b>${esc(cover.objective.title)}</b></div></div>
       ${cover.ballot?`<p class="edition-ballot">${esc(cover.ballot)} ${esc(cover.backers)}</p>`:''}
       ${memory?`<div class="edition-memory"><small>Turno ${fmt(memory.turn)}</small><p>${esc(cover.memoryText)}</p>${source?`<button type="button" class="text-button" data-act="antecedent" data-entry="${esc(source.entryId)}">Ver qué ocurrió</button>`:''}</div>`:''}
-      <div class="ending-controls"><button type="button" class="primary" data-act="try-pact">Probar otro pacto</button><button type="button" data-act="replay">Repetir la campaña</button></div>
+      ${routeControl(cover)}
+      <div class="ending-controls"><button type="button" class="primary" data-act="try-pact">Probar otro pacto</button><button type="button" data-act="replay">Repetir desde el inicio</button></div>
       <p class="replay-note">Probar otro pacto te lleva a la primera propuesta con estos mismos escaños. Puedes volver a tu primer final.</p>
     </article>
     <figure class="edition-print" data-campaign-poster>
@@ -1069,6 +1487,7 @@ function endingView(){
       <figcaption><span role="status">Preparando tu cartel…</span><a hidden data-download-poster>Guardar mi cartel <small>PNG ↓</small></a><button hidden type="button" data-act="retry-poster">Volver a preparar el cartel</button></figcaption>
     </figure></div>
     <div class="edition-reports">
+      ${duelLedger()}
       <details><summary>Cómo se decidió la investidura</summary>${story?.lead?`<p>${esc(story.lead)}</p>`:''}
         ${story?.details.map(text=>`<p>${esc(text)}</p>`).join('')||''}
         ${lastVote?`<h3>${state.outcome.type==='deadlock'?'Última propuesta':'Propuesta investida'} · ${esc(subject)}</h3>${closingCastView(lastVote)}${voteHemicycleView(lastVote,{actual:true})}
@@ -1078,12 +1497,12 @@ function endingView(){
       <details><summary>Las decisiones de tu campaña</summary>${endingMomentsView(moments)}${promisesBody()}${relationshipsBody(false)}<button type="button" class="text-button" data-act="history">Abrir el historial completo</button></details>
       <details><summary>Tu objetivo y otra forma de jugar</summary>${objectiveView()}${story?.retryAdvice?`<h3>${esc(story.retryAdvice.title)}</h3><p>${esc(story.retryAdvice.text)}</p>`:''}${campaignComparisonView(story)}</details>
     </div>
-    <div class="edition-other"><button type="button" class="text-button" data-act="export">Guardar archivo de partida</button><button type="button" class="text-button" data-act="new" data-new-story="true">Nueva campaña personalizada</button></div>`;
+    <div class="edition-other"><button type="button" class="text-button" data-act="export">Guardar archivo de partida</button>${challenge?'<button type="button" class="text-button" data-act="home">Salir del reto</button>':'<button type="button" class="text-button" data-act="new" data-new-story="true">Nueva campaña personalizada</button>'}</div>`;
 }
 
 function openDialog(title,content){if(!dialog.open)dialogReturnFocus=document.activeElement;dialog.innerHTML=`<div class="dialog-heading"><h2 id="dialog-title">${esc(title)}</h2><button type="button" data-act="close-dialog" aria-label="Cerrar panel">×</button></div><div class="dialog-body">${content}</div>`;if(!dialog.open)dialog.showModal();dialog.querySelector('button')?.focus();}
 function closeDialog(){dialog.close();}
-dialog.addEventListener('close',()=>{if(dialogReturnFocus?.isConnected)dialogReturnFocus.focus({preventScroll:true});else focusHeading();});
+dialog.addEventListener('close',()=>{rehearsal=null;if(dialogReturnFocus?.isConnected)dialogReturnFocus.focus({preventScroll:true});else focusHeading();});
 dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDialog();}});
 function rivalStanding(id){
   const row=campaignRanking(state.publishedPolls?.P1,bundle.config.parties).find(r=>r.partyId===id);
@@ -1106,7 +1525,7 @@ function helpDialog(level=ui.guideLevel,resourceId=null){
   const previousLevel=ui.guideLevel;
   ui.guideLevel=level==='advanced'?'advanced':'basic';saveGuideLevel(ui.guideLevel);
   const coach=document.querySelector('.tutorial-coach');if(coach&&previousLevel!==ui.guideLevel){const returnToCoach=coach.contains(dialogReturnFocus);coach.outerHTML=tutorialView();if(returnToCoach)dialogReturnFocus=document.querySelector('.tutorial-coach [data-act="help"]');}
-  openDialog('Cómo jugar',guideView(ui.screen==='game'?state:null,bundle,ui.guideLevel,{esc,fmt,icon:actionIcon}));
+  openDialog('Cómo jugar',videoLink(true)+guideView(ui.screen==='game'?state:null,bundle,ui.guideLevel,{esc,fmt,icon:actionIcon}));
   if(resourceId){const details=document.getElementById('guide-resources');if(details)details.open=true;document.getElementById('guide-resource-'+resourceId)?.focus();}
 }
 function calculationDialog(){openDialog('Votos, sondeos y escaños.',`<p>Los sondeos muestran bandas estimadas de apoyo. La organización, la reputación y las acciones influyen en el atractivo de cada candidatura dentro del simulador. Los rivales trabajan con su propia información.</p><p>En el recuento, el censo sintético y la participación del escenario producen votos enteros. En las provincias, las candidaturas necesitan un 3 % de los votos válidos —incluido el voto en blanco— para participar en el reparto D’Hondt. Los nulos no entran en ese umbral.</p><p>El reparto ordena los cocientes de cada candidatura hasta asignar todos los escaños provinciales. Ceuta y Melilla atribuyen su único escaño a la candidatura más votada. Los desempates reproducibles están registrados en el resultado.</p><p>El reparto provincial está fijado en el anexo de 2023: 52 circunscripciones y 350 escaños. Los votos, electores y partidos de esta campaña son ficticios.</p><p>Al cerrar el turno, la tarjeta Sondeo compara la estimación provincial anterior con la nueva, después de todas las agendas. Incluye tu campaña, las jugadas rivales y el margen de error. El Impulso de tu jugada muestra por separado el efecto individual calculado por el modelo: puede ser positivo aunque el sondeo baje.</p><p>Las oportunidades propias muestran cuánto te separa de ganar el siguiente escaño o el margen que protege el último de tu candidatura. Usan la estimación publicada; no garantizan un resultado.</p><p>En la investidura, la primera votación exige 176 síes; la segunda, más síes que noes. Una abstención es distinta de un voto negativo.</p><a href="./credits.html" target="_blank" rel="noopener noreferrer">Consultar créditos y fuentes institucionales ↗</a>`);}
@@ -1125,7 +1544,7 @@ function recordedPoliticalChoiceView(entry){
 }
 function historyDialog(){openDialog('El recorrido de tu campaña.',`<ol class="history-list">${(state.timeline||[]).length?state.timeline.map(t=>`<li><small>Turno ${fmt(t.turn)} · ${esc(t.kind==='event'||t.kind==='choice'?'Decisión':t.kind==='rival'?'Movimiento rival':t.kind==='plan'?'Agenda':'Campaña')}</small><h3>${esc(t.title||'Movimiento de campaña')}</h3>${t.body?`<p>${esc(t.body)}</p>`:''}${recordedPoliticalChoiceView(t)}${changesList(t.changes||t.entries||[],10)}${t.learning?`<details><summary>La decisión con perspectiva</summary><p>${esc(learningText(t.learning))}</p></details>`:''}</li>`).join(''):'<li>No hay decisiones registradas todavía.</li>'}</ol><div class="button-row section-gap"><button type="button" data-act="export">Guardar archivo de partida</button></div>`);}
 function persist(){
-  if(pactTrial) return;
+  if(pactTrial||challenge) return;
   try{
     const result=saveGame(state,sourceBundle);
     ui.saved=!!result.ok;
@@ -1148,20 +1567,28 @@ function send(command){
   toast.hidden=true;
   if(command.type==='CONFIRM_PLAN'&&ui.teamPractice)ui.teamPractice=submitTeamPractice(ui.teamPractice,state,command.plan,validatePlan(state,command.plan,sourceBundle));
   else if(oldPhase!==result.state.phase||oldTurn!==result.state.turn)ui.teamPractice=null;
+  if(command.type==='CONFIRM_PLAN'){
+    recordVisit(state,result.state,sourceBundle);
+    ui.lastEnergy=state.parties.P1.energy;
+  }
   state=result.state;ui.screen='game';
+  cue(state.phase==='ending'?'ending':state.phase==='debrief'?(turnDuel(state,sourceBundle)?.met?'win':'round'):state.phase==='event'&&state.activeEvent==='E07'&&oldPhase!=='event'?'debate':'submit');
   if(oldPhase!==state.phase||oldTurn!==state.turn){
+    ui.opportunityKind=null;
     ui.plan=null;ui.teamMode='auto';ui.teamChangeNotice='';ui.editingStaff=null;ui.folds={};if(state.phase==='election')ui.revealIndex=0;
-    if(state.phase==='planning'&&state.turn>1)ui.province=suggestedVisit(state.publishedPolls.P1,resolveCampaignBundle(sourceBundle,state),state.lastVisitedProvince||state.focusProvince)?.provinceId||state.focusProvince;
+    undoPlan=null;
+    if(state.phase==='planning'&&state.turn>1&&state.rulesVersion!=='0.8.5')ui.province=nextDistrict(state,sourceBundle);
   }
   if(state.phase==='negotiation'&&(oldPhase!==state.phase||oldProponent!==state.negotiation?.proponent)){
-    ui.offer=null;ui.counterofferId=null;ui.vote=state.negotiation?.proponent==='P1'?'yes':null;
+    ui.revisionOffer=null;ui.offer=null;ui.counterofferId=null;ui.vote=state.negotiation?.proponent==='P1'?'yes':null;
   }
   if(state.phase==='negotiation'&&state.negotiation.proponent!=='P1'&&['VOTE','COUNTEROFFER'].includes(command.type))ui.vote=null;
+  if(command.type==='VOTE'||command.type==='REVISE_OFFER')ui.revisionOffer=null;
   if(command.type==='COUNTEROFFER'){ui.counterofferId=null;ui.folds.counteroffer=false;}
   persist();render(true);announce(state.lastTransition?.title||`Turno ${state.turn}. ${state.phase==='event'?'Nueva situación.':state.phase==='planning'?'Elige tu jugada.':state.phase==='debrief'?'Turno resuelto.':'Decisión registrada.'}`);
   window.scrollTo({top:0,behavior:'instant'});return result;
 }
-function startCampaign({quick=false}={}){ui.teamPractice=null;ui.revealIndex=0;ui.counterofferId=null;ui.actorDetails={};ui.staffPalette={};ui.folds={};ui.teamMode='auto';const s=ui.setup;try{state=createGame(sourceBundle,s.seed.normalize('NFC').trim(),{name:s.name.trim(),portrait:s.portrait,profile:s.profile,staff:[...s.staff],commitments:[...s.commitments],positions:{...s.positions},province:s.province,campaignScenario:s.campaignScenario,difficulty:s.difficulty,partyIdentity:s.partyIdentity});if(!ui.tutorial){ui.tutorial=startTutorial(state);rememberTutorial();}ui.screen='game';ui.province=quick?suggestedVisit(state.publishedPolls.P1,bundle,s.province)?.provinceId||s.province:s.province;ui.plan=null;ui.offer=null;persist();render(true);announce('La sala de campaña está abierta. Primera decisión.');window.scrollTo({top:0,behavior:'instant'});}catch(e){toastMessage(e.message||'Revisa las elecciones de candidato y equipo.',true);}}
+function startCampaign({quick=false}={}){const s=ui.setup;try{state=createGame(sourceBundle,s.seed.normalize('NFC').trim(),{name:s.name.trim(),portrait:s.portrait,profile:s.profile,staff:[...s.staff],commitments:[...s.commitments],positions:{...s.positions},province:s.province,campaignScenario:s.campaignScenario,difficulty:s.difficulty,partyIdentity:s.partyIdentity});resetCampaignView(state);if(!ui.tutorial){ui.tutorial=startTutorial(state);rememberTutorial();}ui.screen='game';ui.province=quick?suggestedVisit(state.publishedPolls.P1,bundle,s.province)?.provinceId||s.province:s.province;ui.plan=null;ui.offer=null;persist();cue('begin');render(true);announce('La sala de campaña está abierta. Primera decisión.');window.scrollTo({top:0,behavior:'instant'});}catch(e){toastMessage(e.message||'Revisa las elecciones de candidato y equipo.',true);}}
 function quickStart(){
   const values=crypto.getRandomValues(new Uint32Array(4));
   const seed='rapida-'+Array.from(values,n=>n.toString(36)).join('-');
@@ -1170,7 +1597,7 @@ function quickStart(){
   bundle=resolveCampaignBundle(sourceBundle,ui.setup);
   startCampaign({quick:true});
 }
-function exportCurrent(){if(!state){toastMessage('Abre una partida para poder guardarla.',true);return;}try{const text=exportGame(state,sourceBundle);const blob=new Blob([text],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=pactTrial?'la-campana-otra-investidura.json':`la-campana-turno-${state.turn}.json`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toastMessage('El archivo de partida está listo para conservarlo o importarlo.');}catch(e){toastMessage(e.message||'No se pudo exportar la partida.',true);}}
+function exportCurrent(current=state){if(!current){toastMessage('Abre una partida para poder guardarla.',true);return;}try{const text=exportGame(current,sourceBundle);const blob=new Blob([text],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=challenge&&!pactTrial?'la-campana-reto-132.json':pactTrial?.fromTurn?'la-campana-otra-ruta.json':pactTrial?'la-campana-otra-investidura.json':`la-campana-turno-${current.turn}.json`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toastMessage('El archivo de partida está listo para conservarlo o importarlo.');}catch(e){toastMessage(e.message||'No se pudo exportar la partida.',true);}}
 function refreshKeepingFocus(id){rememberFolds();const el=document.getElementById(id);const range=el&&typeof el.selectionStart==='number'?[el.selectionStart,el.selectionEnd]:null;render();const next=document.getElementById(id);if(next){next.focus({preventScroll:true});if(range&&typeof next.setSelectionRange==='function'){try{next.setSelectionRange(...range);}catch{}}}}
 
 function rememberFolds(){ui.folds??={};ui.staffPalette??={};document.querySelectorAll('details[data-ui-fold]').forEach(details=>{ui.folds[details.dataset.uiFold]=details.open;});document.querySelectorAll('details[data-staff-palette]').forEach(details=>{ui.staffPalette[details.dataset.staffPalette]=details.open;});}
@@ -1192,11 +1619,13 @@ function handlePlanChange(el){
   refreshKeepingFocus(el.id);
 }
 function newStoryKey(){return 'campana-'+Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(36)).join('-');}
-function newSetup({differentStory=false}={}){try{const seed=differentStory?newStoryKey():ui.setup.seed;const setup=differentStory&&state?structuredClone(state.initialSetup):ui.setup;ui.setup={...setup,seed,name:setup.name||'',partyIdentity:setup.partyIdentity||sourceBundle.config.defaultPartyIdentity,positions:Object.keys(setup.positions).length?{...setup.positions}:defaultPositions()};ui.screen='setup';ui.setupStep=0;ui.setupAll=false;render(true);window.scrollTo({top:0,behavior:'instant'});}catch{toastMessage('No se pudo generar una clave. Puedes escribirla en la configuración.',true);}}
+function newSetup({differentStory=false}={}){try{const seed=differentStory||ui.setup.seed==='primera-campana'||resumeState?.seed===ui.setup.seed?newStoryKey():ui.setup.seed;const setup=differentStory&&state?structuredClone(state.initialSetup):ui.setup;ui.setup={...setup,seed,name:setup.name||'',partyIdentity:setup.partyIdentity||sourceBundle.config.defaultPartyIdentity,positions:Object.keys(setup.positions).length?{...setup.positions}:defaultPositions()};ui.screen='setup';ui.setupStep=0;ui.setupAll=false;render(true);window.scrollTo({top:0,behavior:'instant'});}catch{toastMessage('No se pudo generar una clave. Puedes escribirla en la configuración.',true);}}
 
 document.addEventListener('click',e=>{
   const issue=e.target.closest('[data-setup-issue]');if(issue){e.preventDefault();const selector=issue.dataset.setupIssue;ui.setupAll=true;render();const target=document.querySelector(selector);target?.focus();target?.scrollIntoView({block:'center',behavior:'instant'});return;}
   const button=e.target.closest('button,[data-map-province]');if(!button||button.disabled)return;
+  if(button.dataset.act==='sound'){announce(toggleSound(button)?'Sonido activado':'Sonido desactivado');return;}
+  if(button.dataset.actionActor||button.dataset.mapProvince||button.dataset.province||button.dataset.view||button.dataset.vote)cue('tick');
   rememberFolds();
   if(button.dataset.actionActor){const actor=button.dataset.actionActor;if(actor==='candidate')prepareCandidate(button.dataset.actionId);else{ensurePlan();const plan=ui.plan.staff[actor];if(!plan)return;if(plan.id!==button.dataset.actionId){plan.id=button.dataset.actionId;plan.target=chooseTarget(actionDefinition(actor,plan.id));}ui.teamMode='manual';ui.teamChangeNotice='';}render();document.querySelector(`[data-action-actor="${actor}"][data-action-id="${button.dataset.actionId}"]`)?.focus({preventScroll:true});announce(`${shortAction(actor==='candidate'?ui.plan.candidate:ui.plan.staff[actor],actor)}. Pulsa Jugar para ejecutar.`);return;}
   if(button.dataset.option){const selector=document.getElementById(`option-staff-${button.dataset.option}`);const feedback=getEventView(state,sourceBundle).options.find(o=>o.id===button.dataset.option)?.shortFeedback;const result=send({type:'CHOOSE_OPTION',optionId:button.dataset.option,staffId:selector?.value||null});if(result.ok&&feedback&&!app.querySelector('.planning-consequence .news-outcome'))toastMessage(feedback);return;}
@@ -1221,7 +1650,7 @@ document.addEventListener('click',e=>{
   if(button.dataset.portrait){ui.setup.portrait=button.dataset.portrait;render();document.querySelector(`[data-portrait="${button.dataset.portrait}"]`)?.focus({preventScroll:true});return;}
   if(button.dataset.offerIndex!==undefined){const i=Number(button.dataset.offerIndex);ui.offer[i]=Math.max(0,Math.min(bundle.config.negotiation.maxUnitsPerTopic,ui.offer[i]+Number(button.dataset.offerDelta)));render();const preferred=document.querySelector(`[data-offer-index="${i}"][data-offer-delta="${button.dataset.offerDelta}"]`);(preferred&&!preferred.disabled?preferred:document.querySelector(`[data-offer-index="${i}"][data-offer-delta="${-Number(button.dataset.offerDelta)}"]`))?.focus({preventScroll:true});return;}
   if(button.dataset.counterofferChoice){ui.counterofferId=button.dataset.counterofferChoice;ui.folds.counteroffer=true;render();document.querySelector(`[data-counteroffer-choice="${ui.counterofferId}"]`)?.focus({preventScroll:true});announce('Contraoferta elegida. Revisa la concesión y confirma el gasto.');return;}
-  if(button.dataset.offerChoice){const option=suggestPactOffers(state,sourceBundle).find(item=>item.id===button.dataset.offerChoice);if(!option)return;ui.offer=[...option.offer];render();document.querySelector(`[data-offer-choice="${option.id}"]`)?.focus({preventScroll:true});announce(`${option.label}. Presenta la propuesta para pasar a la votación.`);return;}
+  if(button.dataset.offerChoice){const option=pactRoutes(state,sourceBundle).find(item=>item.id===button.dataset.offerChoice);if(!option)return;ui.offer=[...option.offer];render();document.querySelector(`[data-offer-choice="${option.id}"]`)?.focus({preventScroll:true});announce(`${option.label}. Presenta la propuesta para pasar a la votación.`);return;}
   if(button.dataset.vote){ui.vote=button.dataset.vote;render();document.querySelector(`[data-vote="${ui.vote}"]`)?.focus({preventScroll:true});return;}
   if(button.dataset.revisionChoice){const choice=secondBallotOptions(state,sourceBundle).find(item=>item.offer.join('-')===button.dataset.revisionChoice);if(choice){ui.revisionOffer=[...choice.offer];ui.folds['last-negotiation']=true;render();document.querySelector(`[data-revision-choice="${button.dataset.revisionChoice}"]`)?.focus({preventScroll:true});announce('Revisión preparada. Comprueba la renuncia y confirma el coste.');}return;}
   switch(button.dataset.act){
@@ -1234,11 +1663,27 @@ document.addEventListener('click',e=>{
     case 'practice-close':ui.teamPractice=null;render();document.getElementById('prepared-plan')?.focus({preventScroll:true});announce('Ejercicio cerrado. Tu plan se conserva; solo Jugar lo ejecuta.');break;
     case 'tutorial-skip':ui.teamPractice=null;ui.tutorial=skipTutorial(ui.tutorial);rememberTutorial();render();focusHeading();announce('Guía oculta. Puedes retomarla desde Guía.');break;
     case 'confirm-counteroffer':{const option=counterofferOptions(state,sourceBundle).find(item=>item.id===ui.counterofferId);if(option)send({type:'COUNTEROFFER',offer:[...option.offer],target:option.target});break;}
+    case 'test-meeting':void testMeeting();break;
+    case 'fork-meeting':{
+      const turn=Number(button.dataset.turn);
+      if(dialog.open&&endingEdition?.calls?.some(r=>r.turn===turn)){
+        closeDialog();void tryAnotherRoute(document.querySelector('[data-act=fork]'),turn);
+      }
+      break;
+    }
+    case 'fork':void tryAnotherRoute(button);break;
     case 'try-pact':void tryAnotherPact(button);break;
     case 'original-ending':leavePactTrial();render(true);window.scrollTo({top:0,behavior:'instant'});announce('Has vuelto a tu primer final.');break;
     case 'retry-poster':render();break;
-    case 'new':leavePactTrial();newSetup({differentStory:button.dataset.newStory==='true'});break;
+    case 'challenge':void openChallenge(button);break;
+    case 'new':leavePactTrial();exitChallenge();newSetup({differentStory:button.dataset.newStory==='true'});break;
     case 'setup-step':ui.setupStep=Number(button.dataset.step);ui.setupAll=false;render();document.querySelector(`.setup-guide [data-act="setup-step"][data-step="${ui.setupStep}"]`)?.focus();break;
+    case 'prepared':
+      if(ui.screen==='setup'){
+        ui.setup.name=ui.setup.name.trim()||'Álex Prado';
+        if(!setupIssues(ui.setup).length){rememberSetup();startCampaign();}
+      }
+      break;
     case 'setup-next':advanceSetup();break;
     case 'setup-all':ui.setupAll=!ui.setupAll;render();document.querySelector('[data-act="setup-all"]')?.focus({preventScroll:true});break;
     case 'new-story-key':if(ui.screen==='setup')try{ui.setup.seed=newStoryKey();const input=document.getElementById('campaign-seed');if(input){input.value=ui.setup.seed;input.focus({preventScroll:true});}updateSetupReadiness();announce('Clave nueva. Candidato, equipo y programa conservados. Pulsa Abrir la sala de campaña para empezar.');}catch{toastMessage('No se pudo generar una clave. Puedes escribirla en el campo.',true);}break;
@@ -1252,17 +1697,53 @@ document.addEventListener('click',e=>{
     case 'review-plan':{ui.folds.team=false;render();const target=document.getElementById('prepared-plan');target?.scrollIntoView({block:'center',behavior:'instant'});target?.focus({preventScroll:true});announce('Revisa tu jugada y el coste del equipo. Pulsa Jugar para ejecutarlos.');break;}
     case 'start':if(button.closest('#campaign-setup'))return;startCampaign();break;
     case 'resume':if(resumeState){state=resumeState;resetCampaignView(state);ui.screen='game';render(true);}break;
-    case 'home':leavePactTrial();if(state)resumeState=state;ui.screen='home';render(true);break;
+    case 'home':
+      if(challenge)exitChallenge();else{leavePactTrial();if(state)resumeState=state;}
+      clearTimeout(toastTimer);toast.hidden=true;ui.screen='home';render(true);
+      window.scrollTo({top:0,behavior:'instant'});break;
     case 'help':helpDialog();break;
     case 'help-level':helpDialog(button.dataset.level);dialog.querySelector(`[data-act="help-level"][data-level="${ui.guideLevel}"]`)?.focus();break;
     case 'help-resource':helpDialog('advanced',button.dataset.resource);break;
     case 'tutorial-level':ui.guideLevel=button.dataset.level==='advanced'?'advanced':'basic';saveGuideLevel(ui.guideLevel);render();document.querySelector(`[data-act="tutorial-level"][data-level="${ui.guideLevel}"]`)?.focus();break;
     case 'history':if(state)historyDialog();break;
     case 'antecedent':{const entry=state?.timeline.find(e=>e.id===button.dataset.entry);if(entry)openDialog(`Tu campaña · turno ${entry.turn}`,`<h3>${esc(entry.title)}</h3><p>${esc(entry.body||'Decisión registrada.')}</p>${recordedPoliticalChoiceView(entry)}${changesList(entry.changes||[],10)}`);break;}
+    case 'credits':openDialog('Créditos y fuentes',document.getElementById('local-credits')?.innerHTML||'');break;
+    case 'scoreboard':if(state)openDialog('La carrera por los escaños',majorityLab()+projectionView()+objectiveView());break;
+    case 'compare-plans':dayDialog();break;
+    case 'take-plan':takePlan(button.dataset.plan);break;
+    case 'undo-plan':
+      if(undoPlan?.state===state&&state.phase==='planning'){
+        Object.assign(ui,undoPlan.snapshot);undoPlan=null;render();
+        reviewDraft('Jugada y tareas anteriores recuperadas. El turno sigue sin jugar.');
+      }
+      break;
+    case 'tour':tourDialog();break;
+    case 'ad':{
+      const row=tourOptions().find(r=>r.actor===button.dataset.agent);
+      const ad=row?.ads.find(a=>a.dest===button.dataset.dest);
+      if(!ad?.check.ok||ad.active)break;
+      ui.plan=ad.draft;ui.teamMode='manual';ui.folds['team-preview']=true;
+      ui.teamChangeNotice=`${staff(row.actor).name} hará publicidad ${ad.dest==='national'?'en todo tu ámbito':'en '+district(ad.dest).name}. Pulsa Jugar para confirmar.`;
+      closeDialog();render();dialogReturnFocus=document.querySelector('[data-act=tour]');
+      document.getElementById('prepared-plan')?.scrollIntoView({block:'center',behavior:'instant'});
+      announce(ui.teamChangeNotice);cue('tick');break;
+    }
+    case 'meet':meetingDialog(button.dataset.agent);break;
+    case 'book':{
+      const actor=button.dataset.agent;
+      const row=meetingOptions(state,sourceBundle,ui.plan,actor).find(r=>r.target===button.dataset.target);
+      if(!row?.check.ok||!row.effect?.gain)break;
+      ui.plan=row.draft;ui.teamMode='manual';ui.folds['team-preview']=true;
+      ui.teamChangeNotice=`${staff(actor).name} hablará con el ${row.name}. Pulsa Jugar para confirmar.`;
+      closeDialog();render();dialogReturnFocus=document.querySelector('[data-act=meet]');
+      document.getElementById('prepared-plan')?.scrollIntoView({block:'center',behavior:'instant'});
+      announce(ui.teamChangeNotice);cue('tick');break;
+    }
     case 'team':if(state)teamDialog();break;
     case 'rivals':if(state)rivalsDialog();break;
     case 'relations':if(state)openDialog('Relaciones y respuestas.',`${relationshipsBody(true)}${promisesBody()}`);break;
     case 'calculation':calculationDialog();break;
+    case 'save-original':exportCurrent(resumeState);break;
     case 'export':exportCurrent();break;
     case 'map-pan':{const map=document.querySelector('.board-wrap');if(map)map.scrollLeft=button.dataset.mapDirection==='east'?map.scrollWidth-map.clientWidth:0;break;}
     case 'import':fileInput.value='';fileInput.click();break;
@@ -1273,10 +1754,12 @@ document.addEventListener('click',e=>{
     case 'visit-selected':{if(!canCampaignHere(bundle,ui.province)){toastMessage('Tu candidatura no se presenta aquí.');break;}const message=prepareVisit(ui.province);render();document.querySelector('[data-action-id="visit"]')?.focus({preventScroll:true});announce(`${district(ui.province)?.name}: ${message}`);if(message.startsWith('Visita no disponible'))toastMessage(message);break;}
     case 'edit-staff':case 'tutorial-team':case 'change-staff':{if(button.dataset.act==='tutorial-team')ui.teamPractice=beginTeamPractice(state,ui.plan,validatePlan(state,ui.plan,sourceBundle));ui.folds??={};ui.folds.team=true;const actor=button.dataset.staffActor||state.selectedStaff.find(id=>!state.reservedStaff.includes(id));ui.editingStaff=actor;render();const control=actor&&(document.querySelector(`[data-action-actor="${actor}"][aria-pressed="true"]`)||document.getElementById('action-'+actor));(control||document.querySelector('[data-tutorial-target="team"]'))?.focus({preventScroll:true});(control||document.querySelector('[data-tutorial-target="team"]'))?.scrollIntoView({block:'center',behavior:'instant'});break;}
     case 'suggest-team':{ui.teamMode='auto';const suggestion=suggestCampaignPlan(state,sourceBundle,suggestionOptions({candidate:ui.plan.candidate,provinceId:ui.province}));acceptTeamSuggestion(suggestion,true);render();document.querySelector('[data-act="suggest-team"]')?.focus({preventScroll:true});break;}
+    case 'bargain':case 'bargain-move':case 'bargain-use':case 'bargain-back':
+      bargain(button.dataset.act,button.dataset.exchange);break;
     case 'propose':send({type:'PROPOSE',offer:[...ui.offer]});break;
     case 'confirm-revision':if(ui.revisionOffer){const result=send({type:'REVISE_OFFER',offer:[...ui.revisionOffer]});if(result.ok)ui.revisionOffer=null;}break;
     case 'vote':if(ui.vote)send({type:'VOTE',vote:ui.vote});break;
-    case 'replay':try{leavePactTrial();ui.revealIndex=0;ui.counterofferId=null;state=createGame(selectBundle(sourceBundle,state),state.seed,state.initialSetup);resetCampaignView(state);ui.screen='game';persist();render(true);announce('La campaña empieza de nuevo con la misma clave.');window.scrollTo({top:0,behavior:'instant'});}catch(error){toastMessage(error.message||'No se pudo repetir esta campaña.',true);}break;
+    case 'replay':void tryAnotherRoute(button,1);break;
   }
 });
 document.addEventListener('submit',e=>{if(e.target.id!=='campaign-setup')return;e.preventDefault();if(advanceSetup())return;const issues=setupIssues(ui.setup);if(issues.length){updateSetupReadiness();document.querySelector(issues[0].target)?.focus();announce(issues[0].message);return;}startCampaign();});
@@ -1296,7 +1779,13 @@ document.addEventListener('keydown',event=>{
 });
 document.addEventListener('toggle',e=>{const details=e.target;if(!details.isConnected)return;if(details.dataset.uiFold){ui.folds??={};ui.folds[details.dataset.uiFold]=details.open;}if(details.dataset.actorDetails){ui.actorDetails??={};ui.actorDetails[details.dataset.actorDetails]=details.open;}if(details.dataset.staffPalette){ui.staffPalette??={};ui.staffPalette[details.dataset.staffPalette]=details.open;}},true);
 document.addEventListener('change',e=>{
-  const el=e.target;if(el.dataset.planActor){handlePlanChange(el);return;}
+  const el=e.target;
+  if(el.dataset.sumParty){
+    const panel=el.closest('.majority-lab');
+    if(panel)panel.querySelector('.sum-result').innerHTML=majorityResult(pollChamber(state,sourceBundle),readMajority(panel));
+    return;
+  }
+  if(el.dataset.planActor){handlePlanChange(el);return;}
   if(el.dataset.ui==='reserve-pacts'){ui.reserveForPacts=el.checked;try{localStorage.setItem(RESERVE_STORAGE_KEY,el.checked?'on':'off');}catch{}if(ui.teamMode!=='manual'){const suggestion=suggestCampaignPlan(state,sourceBundle,suggestionOptions({candidate:ui.plan.candidate,provinceId:ui.province}));acceptTeamSuggestion(suggestion,true);}refreshKeepingFocus(el.id);return;}
   if(el.dataset.ui){ui[el.dataset.ui]=el.value;if(el.dataset.ui!=='search')refreshKeepingFocus(el.id);return;}
   if(el.dataset.setup){const previousSetup={...ui.setup,commitments:[...ui.setup.commitments]};ui.setup[el.dataset.setup]=el.value;if(el.dataset.setup==='campaignScenario'||el.dataset.setup==='partyIdentity'){if(el.dataset.setup==='campaignScenario'){const previousPriorities=campaignCommitments(sourceBundle,previousSetup);if([...previousSetup.commitments].sort().join(',')===[...previousPriorities].sort().join(','))ui.setup.commitments=campaignCommitments(sourceBundle,ui.setup);ui.setup.province=campaignDefinition(sourceBundle,ui.setup).initialProvince;bundle=resolveCampaignBundle(sourceBundle,ui.setup);}else applyPartyPreset();const selected=campaignDefinition(sourceBundle,ui.setup);const identity=partyIdentityDefinition(sourceBundle,ui.setup);render();document.querySelector(`[name="${el.dataset.setup==='campaignScenario'?'campaign-scenario':'party-identity'}"][value="${el.value}"]`)?.focus({preventScroll:true});announce(el.dataset.setup==='campaignScenario'?`${selected.label} seleccionado. ${selected.objective.title}. Tus posturas se conservan; el punto de partida se adapta al reto.`:`${identity.name}. ${identity.ideology}. Posturas y prioridades preparadas.`);return;}if(!['name','seed'].includes(el.dataset.setup)){if(el.dataset.setup==='profile'||el.dataset.setup==='difficulty'){render();document.querySelector(`[name="${el.dataset.setup==='profile'?'profile':'campaign-difficulty'}"][value="${el.value}"]`)?.focus({preventScroll:true});}else refreshKeepingFocus(el.id);}return;}
@@ -1304,13 +1793,14 @@ document.addEventListener('change',e=>{
   if(el.dataset.staff||el.dataset.commitment){const k=el.dataset.staff?'staff':'commitments';const id=el.dataset.staff||el.dataset.commitment;const list=ui.setup[k];if(el.checked){if(list.length>=2){el.checked=false;toastMessage(`Elige dos ${k==='staff'?'colaboradores':'prioridades'}. Retira una selección para cambiarla.`);return;}if(!list.includes(id))list.push(id);}else ui.setup[k]=list.filter(x=>x!==id);render();document.querySelector(`[data-${k==='staff'?'staff':'commitment'}="${id}"]`)?.focus({preventScroll:true});}
 });
 document.addEventListener('input',e=>{const el=e.target;if(el.dataset.setup&&['name','seed'].includes(el.dataset.setup)){ui.setup[el.dataset.setup]=el.value;updateSetupReadiness();}if(el.dataset.ui==='search'){ui.search=el.value;refreshKeepingFocus(el.id);}});
-fileInput.addEventListener('change',async()=>{const file=fileInput.files?.[0];if(!file)return;if(file.size>bundle.config.runtime.maxImportBytes){toastMessage('El archivo supera el tamaño máximo admitido para una partida.',true);return;}try{const text=await file.text();const result=importGame(text,sourceBundle);if(!result.ok){toastMessage(result.error?.message||'La partida no es compatible. Tu partida actual sigue disponible.',true);return;}state=result.state;resetCampaignView(state);ui.screen='game';persist();render(true);announce('Partida importada correctamente.');toastMessage('Partida importada. Puedes continuar desde este punto.');}catch(error){toastMessage(error.message||'No se ha podido abrir el archivo. Tu partida actual sigue disponible.',true);}});
+fileInput.addEventListener('change',async()=>{const file=fileInput.files?.[0];if(!file)return;if(file.size>bundle.config.runtime.maxImportBytes){toastMessage('El archivo supera el tamaño máximo admitido para una partida.',true);return;}try{const text=await file.text();const result=importGame(text,sourceBundle,recordVisit);if(!result.ok){toastMessage(result.error?.message||'La partida no es compatible. Tu partida actual sigue disponible.',true);return;}exitChallenge();pactTrial=null;state=result.state;resetCampaignView(state);ui.screen='game';persist();render(true);announce('Partida importada correctamente.');toastMessage('Partida importada. Puedes continuar desde este punto.');}catch(error){toastMessage(error.message||'No se ha podido abrir el archivo. Tu partida actual sigue disponible.',true);}});
 
-async function boot(){try{try{ui.reserveForPacts=localStorage.getItem(RESERVE_STORAGE_KEY)!=='off';}catch{}ui.tutorial=loadTutorialProgress();const paths=['game_config.json','provinces_2023.json','events.json'];const data=await Promise.all(paths.map(async name=>{const r=await fetch(`./data/${name}`,{cache:'no-store'});if(!r.ok)throw new Error(`No se ha podido abrir ${name}.`);return r.json();}));sourceBundle={config:data[0],provinces:data[1],content:data[2]};ui.setup.campaignScenario=sourceBundle.config.defaultCampaignScenario;ui.setup.difficulty='iniciacion';ui.setup.partyIdentity=sourceBundle.config.defaultPartyIdentity;bundle=resolveCampaignBundle(sourceBundle,ui.setup);const definition=campaignDefinition(sourceBundle,ui.setup);applyPartyPreset({resetProvince:true});const draft=loadSetupDraft(sourceBundle);if(draft)ui.setup={...ui.setup,...draft,positions:{...ui.setup.positions,...draft.positions}};try{const saved=loadGame(sourceBundle);if(saved.ok){resumeState=saved.state;ui.saved=true;if(saved.recovered)ui.storageNotice='Se recuperó una copia anterior de la partida. Comprueba el turno al continuar.';}else if(saved.error?.code==='NO_VALID_SAVE')ui.storageNotice='Las copias locales no se han podido abrir. Puedes importar un archivo de partida; las copias siguen conservadas.';else if(saved.error?.code==='STORAGE_UNAVAILABLE')ui.storageNotice='El guardado local no está disponible en este navegador.';}catch{ui.storageNotice='No se ha podido acceder al guardado local.';}if(['localhost','127.0.0.1','::1'].includes(location.hostname)){Object.defineProperty(window,'__campaign',{value:{getState:()=>state,bundle:sourceBundle,dispatch:send},configurable:true});}render();}catch(error){app.innerHTML=`${header()}<main id="main" tabindex="-1" class="loading-view"><p class="eyebrow">La campaña</p><h1 tabindex="-1">La sala no se ha podido abrir.</h1><p>${esc(error.message||'Revisa los archivos locales del prototipo.')}</p><p class="note">Abre el juego desde su servidor local. Si la ventana ya estaba abierta, recárgala después de iniciar el servidor.</p><button type="button" data-act="reload">Volver a intentarlo</button></main>`;}}
+async function boot(){try{try{ui.reserveForPacts=localStorage.getItem(RESERVE_STORAGE_KEY)!=='off';}catch{}ui.tutorial=loadTutorialProgress();const paths=['game_config.json','provinces_2023.json','events.json'];const packed=document.getElementById('local-data');const data=packed?JSON.parse(packed.textContent):await Promise.all(paths.map(async name=>{const r=await fetch(`./data/${name}`,{cache:'no-store'});if(!r.ok)throw new Error(`No se ha podido abrir ${name}.`);return r.json();}));sourceBundle={config:data[0],provinces:data[1],content:data[2]};ui.setup.campaignScenario=sourceBundle.config.defaultCampaignScenario;ui.setup.difficulty='iniciacion';ui.setup.partyIdentity=sourceBundle.config.defaultPartyIdentity;bundle=resolveCampaignBundle(sourceBundle,ui.setup);const definition=campaignDefinition(sourceBundle,ui.setup);applyPartyPreset({resetProvince:true});const draft=loadSetupDraft(sourceBundle);if(draft)ui.setup={...ui.setup,...draft,positions:{...ui.setup.positions,...draft.positions}};try{const saved=loadGame(sourceBundle,undefined,recordVisit);if(saved.ok){resumeState=saved.state;ui.saved=true;if(saved.recovered)ui.storageNotice='Se recuperó una copia anterior de la partida. Comprueba el turno al continuar.';}else if(saved.error?.code==='NO_VALID_SAVE')ui.storageNotice='Las copias locales no se han podido abrir. Puedes importar un archivo de partida; las copias siguen conservadas.';else if(saved.error?.code==='STORAGE_UNAVAILABLE')ui.storageNotice='El guardado local no está disponible en este navegador.';}catch{ui.storageNotice='No se ha podido acceder al guardado local.';}if(['localhost','127.0.0.1','::1'].includes(location.hostname)){Object.defineProperty(window,'__campaign',{value:{getState:()=>state,bundle:sourceBundle,dispatch:send},configurable:true});}render();}catch(error){app.innerHTML=`${header()}<main id="main" tabindex="-1" class="loading-view"><p class="eyebrow">La campaña</p><h1 tabindex="-1">La sala no se ha podido abrir.</h1><p>${esc(error.message||'Revisa los archivos locales del prototipo.')}</p><p class="note">Abre el juego desde su servidor local. Si la ventana ya estaba abierta, recárgala después de iniciar el servidor.</p><button type="button" data-act="reload">Volver a intentarlo</button></main>`;}}
 window.addEventListener('resize',()=>{
   const menu=document.querySelector('.tools-menu');if(!menu)return;
   const wide=!matchMedia('(max-width:760px)').matches;
   if(wide||menu.dataset.wide==='true')menu.open=wide;
   menu.dataset.wide=String(wide);
 });
+enableTutorial();
 boot();
